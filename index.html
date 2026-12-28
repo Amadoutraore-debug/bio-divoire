@@ -213,6 +213,7 @@ footer{margin-top:22px;font-size:12.5px}
 .res img{width:52px;height:52px;object-fit:cover;border-radius:8px}
 .res div{flex:1}.res b{display:block;font-size:14px}.res small{font-size:12px;color:#5e6b58}
 .res .add{margin:0;padding:8px 14px}
+.abo-bar{background:#a4d233;color:#17300f;font-size:13.5px;padding:8px 0;text-align:center}.abo-bar .link{margin-left:8px;font-size:12.5px}
 .box{background:#e9f3d8;border-radius:12px;padding:14px 16px;margin:10px 0}
 .recap{background:#e9f3d8;border-radius:12px;padding:12px 16px;margin:16px 0 4px;font-size:14px}
 .recap div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
@@ -406,7 +407,7 @@ footer{margin-top:22px;font-size:12.5px}
       <li><a href="#produits">Boutique</a></li><li><a href="#categories">Catégories</a></li><li><a href="#offres">Offres</a></li><li><a href="#apropos">À propos</a></li><li><a href="#contact" data-open="contact">Contact</a></li>
     </ul></div>
     <div><h4>Service client</h4><ul>
-      <li><a href="#" data-open="account">Mes commandes</a></li><li><a href="#" data-open="suivi">Suivre ma commande</a></li><li><a href="#" data-open="livraison">Expédition &amp; livraison</a></li><li><a href="#" data-open="retours">Retours &amp; remboursements</a></li><li><a href="#" data-open="faq">FAQ</a></li>
+      <li><a href="#" data-open="account">Mes commandes</a></li><li><a href="#" data-open="abonnement">Devenir abonné</a></li><li><a href="#" data-open="suivi">Suivre ma commande</a></li><li><a href="#" data-open="livraison">Expédition &amp; livraison</a></li><li><a href="#" data-open="retours">Retours &amp; remboursements</a></li><li><a href="#" data-open="faq">FAQ</a></li>
     </ul></div>
     <div><h4>Informations</h4><ul>
       <li><a href="#" data-open="confidentialite">Politique de confidentialité</a></li><li><a href="#" data-open="cgv">Conditions générales</a></li><li><a href="#" data-open="remboursement">Politique de remboursement</a></li><li><a href="#" data-open="blog">Blog</a></li><li><a href="#" data-open="carrieres">Carrières</a></li>
@@ -441,7 +442,7 @@ footer{margin-top:22px;font-size:12.5px}
 
 <div class="toast" id="toast"></div>
 
-<script src="config.js?v=2"></script>
+<script src="config.js?v=3"></script>
 <script>
 const $ = s => document.querySelector(s);
 const store = {
@@ -456,7 +457,8 @@ let P = [], byId = {}, CAT = {};
 let CATS = ['Tous'];
 const CFG = window.BIO_CONFIG || {}, API = (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && CFG.API_LOCALE) || CFG.API || '', ONLINE = !!API;
 const PER = 10;
-let FREE = 20000;
+let FREE = 20000, ABO = null;
+const src = p => !p.img ? '' : p.img.startsWith('/api/') ? API + p.img : p.img;
 let cart = store.get('gb_cart', {}), favs = store.get('gb_favs', []);
 let filter = 'Tous', page = 0, showAll = false, timer;
 
@@ -464,7 +466,7 @@ function notify(msg){ const t = $('#toast'); t.textContent = msg; t.classList.ad
 
 /* ---------- Boutique ---------- */
 function card(p){
-  return `<article class="prod"><button class="heart${favs.includes(p.id) ? ' on' : ''}" data-fav="${p.id}" aria-label="Ajouter aux favoris"><svg class="i"><use href="#heart"/></svg></button><img src="images/${p.img}.jpg" alt="${esc(p.nom)}"><b>${esc(p.nom)}</b><span class="price"><strong>${fmt(p.prix)}</strong> / ${p.u}</span><button class="add" data-add="${p.id}">Ajouter au panier</button></article>`;
+  return `<article class="prod"><button class="heart${favs.includes(p.id) ? ' on' : ''}" data-fav="${p.id}" aria-label="Ajouter aux favoris"><svg class="i"><use href="#heart"/></svg></button><img src="${src(p)}" alt="${esc(p.nom)}"><b>${esc(p.nom)}</b><span class="price"><strong>${fmt(p.prix)}</strong> / ${p.u}</span><button class="add" data-add="${p.id}">Ajouter au panier</button></article>`;
 }
 function renderShop(){
   const list = P.filter(p => filter === 'Tous' || p.cat === filter);
@@ -481,7 +483,7 @@ function renderCart(){
   const ids = Object.keys(cart);
   const n = ids.reduce((s, i) => s + cart[i], 0), total = ids.reduce((s, i) => s + cart[i] * byId[i].prix, 0);
   $('#count').textContent = n;
-  $('#lines').innerHTML = ids.length ? ids.map(i => { const p = byId[i]; return `<div class="line"><img src="images/${p.img}.jpg" alt=""><div><b>${esc(p.nom)}</b><small>${fmt(p.prix)} / ${p.u}</small><div class="qty"><button data-qty="${i}:-1" aria-label="Moins">−</button><span>${cart[i]}</span><button data-qty="${i}:1" aria-label="Plus">+</button></div></div><div class="lt"><b>${fmt(p.prix * cart[i])}</b><button class="rm" data-qty="${i}:0">Retirer</button></div></div>`; }).join('') : '<p class="empty">Votre panier est vide.</p>';
+  $('#lines').innerHTML = ids.length ? ids.map(i => { const p = byId[i]; return `<div class="line"><img src="${src(p)}" alt=""><div><b>${esc(p.nom)}</b><small>${fmt(p.prix)} / ${p.u}</small><div class="qty"><button data-qty="${i}:-1" aria-label="Moins">−</button><span>${cart[i]}</span><button data-qty="${i}:1" aria-label="Plus">+</button></div></div><div class="lt"><b>${fmt(p.prix * cart[i])}</b><button class="rm" data-qty="${i}:0">Retirer</button></div></div>`; }).join('') : '<p class="empty">Votre panier est vide.</p>';
   $('#total').textContent = fmt(total);
   $('#ship').textContent = !ids.length ? '' : total >= FREE ? 'Livraison gratuite pour cette commande.' : `Plus que ${fmt(FREE - total)} pour profiter de la livraison gratuite.`;
   store.set('gb_cart', cart);
@@ -497,7 +499,7 @@ const PAGES = {
   livraison: ['Expédition & livraison', `<p>Nous livrons vos produits frais directement à votre porte.</p><h4>Frais de livraison</h4><p>La livraison est gratuite dès 20 000 FCFA d'achat. En dessous, les frais dépendent de la distance entre la boutique et votre position.</p><h4>Fraîcheur</h4><p>Les produits sont préparés à la commande et transportés avec soin pour arriver frais chez vous.</p><h4>Suivi</h4><p>Vous pouvez suivre votre commande à tout moment avec votre numéro de commande.</p><button class="link" data-open="suivi">Suivre ma commande</button>`],
   retours: ['Retours & remboursements', `<p>Votre satisfaction est notre priorité.</p><h4>Produit abîmé ou non conforme</h4><p>Signalez-le-nous rapidement après la livraison via le formulaire de contact, avec votre numéro de commande.</p><h4>Remboursement</h4><p>Après vérification, le produit concerné est remplacé ou remboursé.</p><button class="link" data-open="contact">Nous contacter</button>`],
   remboursement: ['Politique de remboursement', `<p>Si un produit ne vous convient pas à la livraison, contactez-nous avec votre numéro de commande.</p><p>Après vérification, nous procédons au remplacement ou au remboursement du produit concerné.</p><button class="link" data-open="contact">Nous contacter</button>`],
-  faq: ['Questions fréquentes', `<h4>Vos produits sont-ils vraiment bio ?</h4><p>Oui, nos fruits et légumes sont 100 % bio et cultivés sans produits chimiques.</p><h4>D'où viennent vos produits ?</h4><p>De plus de 25 fermes locales de confiance, cueillis à la main.</p><h4>La livraison est-elle payante ?</h4><p>Elle est gratuite dès 20 000 FCFA d'achat. En dessous, son prix dépend de la distance.</p><h4>Faut-il créer un compte pour commander ?</h4><p>Non. Il suffit d'indiquer votre nom, votre numéro de téléphone et votre position.</p><h4>Comment suivre ma commande ?</h4><p>Avec le numéro reçu à la validation de votre commande.</p><h4>Quels moyens de paiement acceptez-vous ?</h4><p>Visa, Mastercard, PayPal et American Express.</p>`],
+  faq: ['Questions fréquentes', `<h4>Vos produits sont-ils vraiment bio ?</h4><p>Oui, nos fruits et légumes sont 100 % bio et cultivés sans produits chimiques.</p><h4>D'où viennent vos produits ?</h4><p>De plus de 25 fermes locales de confiance, cueillis à la main.</p><h4>La livraison est-elle payante ?</h4><p>Elle est gratuite dès 20 000 FCFA d'achat. En dessous, son prix dépend de la distance.</p><h4>Faut-il créer un compte pour commander ?</h4><p>Non. Il suffit d'indiquer votre nom, votre numéro de téléphone et votre position.</p><h4>Comment fonctionne l'abonnement ?</h4><p>Vous enregistrez une fois votre téléphone et la position de votre domicile. Nous vous remettons un QR code personnel : vous le scannez, choisissez vos produits et commandez sans rien remplir.</p><h4>Comment suivre ma commande ?</h4><p>Avec le numéro reçu à la validation de votre commande.</p><h4>Quels moyens de paiement acceptez-vous ?</h4><p>Visa, Mastercard, PayPal et American Express.</p>`],
   confidentialite: ['Politique de confidentialité', `<p>Nous respectons votre vie privée.</p><h4>Données collectées</h4><p>Uniquement les informations nécessaires à votre commande : nom, numéro de téléphone, position de livraison et produits commandés.</p><h4>Utilisation</h4><p>Ces données servent uniquement à préparer et à livrer vos commandes.</p><h4>Vos droits</h4><p>Vous pouvez demander la consultation ou la suppression de vos données via le formulaire de contact.</p>`],
   cgv: ['Conditions générales', `<p>En utilisant ce site, vous acceptez les présentes conditions.</p><h4>Commandes</h4><p>Les produits sont proposés dans la limite des stocks disponibles. Les prix sont indiqués par unité de vente.</p><h4>Livraison</h4><p>La livraison est gratuite dès 20 000 FCFA d'achat.</p><h4>Paiement</h4><p>Le paiement s'effectue par l'un des moyens indiqués en bas de page.</p>`],
   blog: ['Blog', `<h4>5 légumes de saison à cuisiner cette semaine</h4><p>Tomates, carottes, épinards… nos idées simples pour les mettre à l'honneur.</p><h4>Pourquoi choisir le bio ?</h4><p>Meilleur pour vous, votre famille et la nature : on vous explique tout.</p><h4>Bien conserver ses fruits et légumes</h4><p>Nos astuces pour garder toute leur fraîcheur plus longtemps.</p><p class="note">Les articles complets arrivent bientôt.</p>`],
@@ -509,6 +511,7 @@ function openThing(key){
   if (key === 'cart') return show('#panier');
   if (key === 'search') { modal('Rechercher un produit', '<input type="search" id="q" placeholder="Tomates, pommes, œufs…" aria-label="Rechercher"><div id="results"></div>'); return search(''); }
   if (key === 'account') return account();
+  if (key === 'abonnement') return abonnement();
   if (key === 'suivi') return modal('Suivre ma commande', '<form id="f-track"><label for="num">Numéro de commande</label><input id="num" required placeholder="BI-A2B3C4"><button class="btn sm">Suivre <svg class="i"><use href="#arrow"/></svg></button></form><div id="track"></div>');
   if (key === 'contact') return modal('Contact', '<p>Une question, une remarque ? Écrivez-nous, nous vous répondrons rapidement.</p><form id="f-contact"><label for="cn">Nom</label><input id="cn" required><label for="ce">E-mail</label><input id="ce" type="email" required><label for="cm">Message</label><textarea id="cm" rows="4" required></textarea><button class="btn sm">Envoyer <svg class="i"><use href="#arrow"/></svg></button></form>');
   if (PAGES[key]) return modal(PAGES[key][0], PAGES[key][1]);
@@ -516,13 +519,13 @@ function openThing(key){
 const norm = t => t.toLowerCase().replace(/œ/g, 'oe').replace(/æ/g, 'ae').normalize('NFD').replace(/[̀-ͯ]/g, '');
 function search(q){
   const r = P.filter(p => norm(p.nom + ' ' + p.cat).includes(norm(q.trim())));
-  $('#results').innerHTML = r.map(p => `<div class="res"><img src="images/${p.img}.jpg" alt=""><div><b>${esc(p.nom)}</b><small>${fmt(p.prix)} / ${p.u} · ${esc(p.cat)}</small></div><button class="add" data-add="${p.id}">Ajouter</button></div>`).join('') || '<p class="empty">Aucun produit trouvé.</p>';
+  $('#results').innerHTML = r.map(p => `<div class="res"><img src="${src(p)}" alt=""><div><b>${esc(p.nom)}</b><small>${fmt(p.prix)} / ${p.u} · ${esc(p.cat)}</small></div><button class="add" data-add="${p.id}">Ajouter</button></div>`).join('') || '<p class="empty">Aucun produit trouvé.</p>';
 }
 function account(){
   const orders = store.get('gb_orders', []);
-  const f = favs.filter(i => byId[i]).map(i => `<div class="res"><img src="images/${byId[i].img}.jpg" alt=""><div><b>${esc(byId[i].nom)}</b><small>${fmt(byId[i].prix)} / ${byId[i].u}</small></div><button class="add" data-add="${i}">Ajouter</button></div>`).join('') || '<p>Aucun favori pour le moment.</p>';
+  const f = favs.filter(i => byId[i]).map(i => `<div class="res"><img src="${src(byId[i])}" alt=""><div><b>${esc(byId[i].nom)}</b><small>${fmt(byId[i].prix)} / ${byId[i].u}</small></div><button class="add" data-add="${i}">Ajouter</button></div>`).join('') || '<p>Aucun favori pour le moment.</p>';
   const o = orders.map(x => `<div class="res"><div><b>${esc(x.n)}</b><small>${esc(x.date)} · ${x.items} article(s)</small></div><b>${fmt(x.total)}</b></div>`).join('') || '<p>Aucune commande pour le moment.</p>';
-  modal('Mes commandes & favoris', `<p>Aucune inscription n'est nécessaire pour commander.</p><h4>Mes commandes passées sur cet appareil</h4>${o}<p><button class="link" data-open="suivi">Suivre une commande</button></p><h4>Mes favoris</h4>${f}`);
+  modal('Mes commandes & favoris', `<p>Aucune inscription n'est nécessaire pour commander.</p>${ABO ? `<div class="box">Abonné : <b>${esc(ABO.nom)}</b> — livraison chez vous sans formulaire.</div>` : '<p><button class="link" data-open="abonnement">Devenir abonné : commander avec un QR code</button></p>'}<h4>Mes commandes passées sur cet appareil</h4>${o}<p><button class="link" data-open="suivi">Suivre une commande</button></p><h4>Mes favoris</h4>${f}`);
 }
 
 /* ---------- Commande : téléphone, position GPS, livraison selon la distance ---------- */
@@ -548,8 +551,56 @@ function recap(){
   if (el) el.innerHTML = `<div><span>Sous-total</span><b>${fmt(sub)}</b></div><div><span>Livraison${dist != null ? ` (environ ${dist.toFixed(1).replace('.', ',')} km)` : ''}</span><b>${liv}</b></div><div class="big"><span>Total</span><b>${fmt(sub + (f || 0))}${f === null ? ' + livraison' : ''}</b></div>`;
   return {sub, dist, f};
 }
-function checkout(){
+function express(){
+  const sub = subtotal(), f = fee(sub, ABO.distance_km);
+  const liv = f === 0 ? 'Gratuite' : f === null ? 'À confirmer par téléphone' : fmt(f);
+  modal('Commander', `<div class="box"><b>Livraison chez vous</b><br>${esc(ABO.nom)}${ABO.repere ? ' · ' + esc(ABO.repere) : ''}<br>Nous vous appelons au numéro enregistré (…${esc(ABO.telephone_fin)}).</div>
+    <div class="recap"><div><span>Sous-total</span><b>${fmt(sub)}</b></div><div><span>Livraison (environ ${String(ABO.distance_km).replace('.', ',')} km)</span><b>${liv}</b></div><div class="big"><span>Total</span><b>${fmt(sub + (f || 0))}${f === null ? ' + livraison' : ''}</b></div></div>
+    <button class="btn full" id="send-express">Commander maintenant <svg class="i"><use href="#arrow"/></svg></button>
+    <p class="note">Paiement à la livraison. <button class="link" data-act="ailleurs">Livrer à une autre adresse</button></p>`);
+}
+async function placeExpress(){
+  const ids = Object.keys(cart), btn = $('#send-express');
+  btn.disabled = true; btn.textContent = 'Envoi en cours…';
+  try { done(await sendOrder({abonne: ABO.code, articles: ids.map(i => ({id: i, qte: cart[i]}))}), ABO.nom, 'votre numéro enregistré', ids); }
+  catch (err) { btn.disabled = false; btn.textContent = 'Commander maintenant'; notify(err.message || "La commande n'a pas pu être envoyée. Réessayez."); if (/QR code/.test(err.message)) { ABO = null; document.querySelector('.abo-bar')?.remove(); } }
+}
+function done(r, nom, tel, ids){
+  const mine = store.get('gb_orders', []);
+  mine.unshift({n: r.ref, date: new Date().toLocaleDateString('fr-FR'), total: r.total, items: ids.reduce((s, i) => s + cart[i], 0)});
+  store.set('gb_orders', mine);
+  cart = {}; renderCart();
+  const f = r.livraison, liv = f === 0 ? 'gratuite' : f === null ? 'à confirmer par téléphone' : fmt(f);
+  modal('Commande envoyée', `<div class="box"><b>Merci ${esc(nom)} !</b><br>Numéro de commande : <b>${esc(r.ref)}</b><br>Total : <b>${fmt(r.total)}</b>${f === null ? ' + livraison' : ''} · livraison ${liv}</div><p>Notre équipe prépare votre commande et vous contacte au ${esc(tel)} pour la livraison.</p><p>Conservez ce numéro pour suivre votre commande.</p><button class="link" data-open="suivi">Suivre ma commande</button>`);
+}
+function abonnement(){
+  const last = store.get('bio_client', {});
+  pos = null;
+  modal('Devenir abonné', `<p>Enregistrez une fois votre nom, votre téléphone et la position de votre domicile. Après validation, vous recevez votre <b>QR code personnel</b> : il suffit de le scanner pour commander, sans rien remplir.</p><form id="f-abo">
+    <label for="bn">Nom</label><input id="bn" required maxlength="80" autocomplete="name" value="${esc(last.nom || '')}">
+    <label for="bt">Numéro de téléphone</label><input id="bt" type="tel" required inputmode="tel" autocomplete="tel" pattern="[0-9+ .\\-]{8,20}" title="Entre 8 et 20 chiffres" placeholder="07 00 00 00 00" value="${esc(last.tel || '')}">
+    <label>Position de votre domicile</label>
+    <button type="button" class="btn sm" data-act="gps">Utiliser ma position GPS (depuis chez moi)</button>
+    <p id="gps" class="note">Faites-le depuis chez vous : c'est là que nous livrerons.</p>
+    <label for="br">Repère ou indications (facultatif)</label><textarea id="br" rows="2" maxlength="300" placeholder="Quartier, rue, bâtiment, couleur du portail…"></textarea>
+    <button class="btn full" id="send-abo">Envoyer ma demande <svg class="i"><use href="#arrow"/></svg></button>
+  </form>`);
+}
+async function sendAbonnement(){
+  if (!pos) { const el = $('#gps'); el.className = 'note err'; el.textContent = 'Indiquez la position GPS de votre domicile.'; return; }
+  const btn = $('#send-abo'), body = {nom: $('#bn').value.trim(), telephone: $('#bt').value.trim(), lat: pos.lat, lng: pos.lng, precision_m: pos.acc, repere: $('#br').value.trim() || null};
+  btn.disabled = true; btn.textContent = 'Envoi…';
+  try {
+    const r = await fetch(API + '/api/abonnement', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+    const d = await r.json().catch(() => null);
+    if (!r.ok) throw new Error((d && d.error) || '');
+    store.set('bio_client', {nom: body.nom, tel: body.telephone});
+    modal('Demande envoyée', `<div class="box"><b>Merci ${esc(body.nom)} !</b><br>Votre demande d'abonnement est bien reçue.</div><p>Nous vous contactons au ${esc(body.telephone)} pour la valider, puis nous vous remettons votre QR code personnel (carte ou lien WhatsApp).</p>`);
+  } catch (err) { btn.disabled = false; btn.textContent = 'Envoyer ma demande'; notify(err.message || "La demande n'a pas pu être envoyée. Réessayez."); }
+}
+function checkout(force){
   if (!Object.keys(cart).length) return notify('Votre panier est vide');
+  if (ABO && !force) return express();
   const last = store.get('bio_client', {});
   pos = null;
   modal('Valider ma commande', `<form id="f-order">
@@ -561,7 +612,7 @@ function checkout(){
     <label for="oa">Repère ou indications (facultatif)</label><textarea id="oa" rows="2" maxlength="300" placeholder="Quartier, rue, bâtiment, couleur du portail…"></textarea>
     <div class="recap" id="recap"></div>
     <button class="btn full" id="send">Valider la commande <svg class="i"><use href="#arrow"/></svg></button>
-    <p class="note">Aucune inscription nécessaire. Paiement à la livraison.</p>
+    <p class="note">Aucune inscription nécessaire. Paiement à la livraison.<br>Vous commandez souvent ? <button type="button" class="link" data-open="abonnement">Abonnez-vous</button> : un QR code et plus rien à remplir.</p>
   </form>`);
   recap();
 }
@@ -605,12 +656,7 @@ async function placeOrder(){
   try { r = await sendOrder(o); }
   catch (err) { btn.disabled = false; btn.innerHTML = 'Valider la commande <svg class="i"><use href="#arrow"/></svg>'; notify(err.message || "La commande n'a pas pu être envoyée. Vérifiez votre connexion et réessayez."); return; }
   store.set('bio_client', {nom: o.client_nom, tel: o.telephone});
-  const mine = store.get('gb_orders', []);
-  mine.unshift({n: r.ref, date: new Date().toLocaleDateString('fr-FR'), total: r.total, items: ids.reduce((s, i) => s + cart[i], 0)});
-  store.set('gb_orders', mine);
-  cart = {}; renderCart();
-  const f = r.livraison, liv = f === 0 ? 'gratuite' : f === null ? 'à confirmer par téléphone' : fmt(f);
-  modal('Commande envoyée', `<div class="box"><b>Merci ${esc(o.client_nom)} !</b><br>Numéro de commande : <b>${esc(r.ref)}</b><br>Total : <b>${fmt(r.total)}</b>${f === null ? ' + livraison' : ''} · livraison ${liv}</div><p>Notre équipe prépare votre commande et vous contacte au ${esc(o.telephone)} pour la livraison.</p><p>Conservez ce numéro pour suivre votre commande.</p><button class="link" data-open="suivi">Suivre ma commande</button>`);
+  done(r, o.client_nom, o.telephone, ids);
 }
 async function track(num){
   const out = $('#track');
@@ -625,7 +671,7 @@ async function track(num){
 
 /* ---------- Événements ---------- */
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-add],[data-fav],[data-cat],[data-all],[data-page],[data-qty],[data-open],[data-close],[data-act],#checkout');
+  const t = e.target.closest('[data-add],[data-fav],[data-cat],[data-all],[data-page],[data-qty],[data-open],[data-close],[data-act],#checkout,#abo-out,#send-express');
   if (!t) return;
   const d = t.dataset;
   if (d.add) { add(d.add); if (t.classList.contains('add')) { const old = t.textContent; t.textContent = 'Ajouté ✓'; t.classList.add('ok'); setTimeout(() => { t.textContent = old; t.classList.remove('ok'); }, 1300); } }
@@ -637,7 +683,10 @@ document.addEventListener('click', e => {
   else if (d.open) { e.preventDefault(); $('#nav').classList.remove('open'); openThing(d.open); }
   else if ('close' in d) closeAll();
   else if (d.act === 'gps') locate();
+  else if (d.act === 'ailleurs') checkout(true);
+  else if (t.id === 'abo-out') { localStorage.removeItem('bio_abonne'); ABO = null; t.closest('.abo-bar').remove(); notify('Vous commanderez avec le formulaire.'); }
   else if (t.id === 'checkout') checkout();
+  else if (t.id === 'send-express') placeExpress();
 });
 document.addEventListener('input', e => { if (e.target.id === 'q') search(e.target.value); });
 document.addEventListener('submit', e => {
@@ -645,6 +694,7 @@ document.addEventListener('submit', e => {
   const f = e.target;
   if (f.id === 'news') { f.reset(); notify('Merci ! Vous êtes bien abonné.'); }
   else if (f.id === 'f-order') placeOrder();
+  else if (f.id === 'f-abo') sendAbonnement();
   else if (f.id === 'f-contact') { closeAll(); notify('Merci ! Votre message a bien été pris en compte.'); }
   else if (f.id === 'f-track') track($('#num').value.trim().toUpperCase());
 });
@@ -662,12 +712,44 @@ function spy(){
 addEventListener('scroll', spy, {passive: true});
 
 spy();
-fetch('catalogue.json?v=2').then(r => r.json()).then(d => {
-  CAT = d; P = d.produits; byId = Object.fromEntries(P.map(p => [p.id, p]));
-  CATS = ['Tous', ...d.categories]; FREE = d.livraison_gratuite;
+const setProduits = list => {
+  P = list.map(p => ({id: p.id, nom: p.nom, prix: p.prix, u: p.unite, cat: p.cat, img: p.img}));
+  byId = Object.fromEntries(P.map(p => [p.id, p]));
+  const present = [...new Set(P.map(p => p.cat))];
+  CATS = ['Tous', ...(CAT.categories || []).filter(c => present.includes(c)), ...present.filter(c => !(CAT.categories || []).includes(c))];
+  if (!CATS.includes(filter)) filter = 'Tous';
   for (const k of Object.keys(cart)) if (!byId[k]) delete cart[k];
   renderShop(); renderCart();
+};
+Promise.all([
+  fetch('reglages.json?v=3').then(r => r.json()),
+  fetch(API + '/api/produits').then(r => { if (!r.ok) throw new Error(); return r.json(); }).then(l => { store.set('bio_produits', l); return l; }).catch(() => store.get('bio_produits', null))
+]).then(([reg, list]) => {
+  CAT = reg; FREE = reg.livraison_gratuite;
+  if (!list) throw new Error();
+  setProduits(list);
 }).catch(() => { $('#grid').innerHTML = '<p class="none">Impossible de charger les produits. Vérifiez votre connexion puis rechargez la page.</p>'; });
+
+/* ---------- Abonnés : QR code personnel (lien #abonne=…) ---------- */
+(function abonne(){
+  const m = /abonne=([a-z0-9]{16})/.exec(location.hash);
+  if (m) { store.set('bio_abonne', m[1]); history.replaceState(null, '', location.pathname + location.search); }
+  const code = store.get('bio_abonne', null);
+  if (!code) return;
+  fetch(API + '/api/abonne/' + code).then(r => r.json()).then(a => {
+    if (a.statut !== 'actif') {
+      if (a.statut === 'inconnu') localStorage.removeItem('bio_abonne');
+      if (m) notify(a.statut === 'attente' ? 'Votre abonnement n\u2019est pas encore validé.' : 'Ce QR code n\u2019est plus actif. Contactez-nous.');
+      return;
+    }
+    ABO = {...a, code};
+    const bar = document.createElement('div');
+    bar.className = 'abo-bar';
+    bar.innerHTML = `<div class="wrap">Bonjour <b>${esc(a.nom)}</b> ! Vos commandes sont livrées chez vous, sans formulaire. <button class="link" id="abo-out">Ce n'est pas moi</button></div>`;
+    document.body.prepend(bar);
+    if (m) notify('Bienvenue ' + a.nom + ' ! Choisissez vos produits, on vous livre chez vous.');
+  }).catch(() => {});
+})();
 </script>
 </body>
 </html>

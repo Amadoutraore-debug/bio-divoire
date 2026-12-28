@@ -1,0 +1,33 @@
+{
+ "_note": "Réglages de livraison de Bio d'Ivoire, lus par la boutique ET par l'API Cloudflare. Après modification : publier le site ET redéployer l'API (npx wrangler deploy). Les produits se gèrent dans l'espace administrateur.",
+ "boutique": {
+  "lat": 7.6906,
+  "lng": -5.0297
+ },
+ "livraison_gratuite": 20000,
+ "tarifs": [
+  {
+   "jusqua": 3,
+   "prix": 500
+  },
+  {
+   "jusqua": 6,
+   "prix": 1000
+  },
+  {
+   "jusqua": 10,
+   "prix": 1500
+  },
+  {
+   "jusqua": 20,
+   "prix": 2500
+  }
+ ],
+ "categories": [
+  "Légumes",
+  "Fruits",
+  "Herbes & verdures",
+  "Laitiers & œufs",
+  "Noix & graines"
+ ]
+}
