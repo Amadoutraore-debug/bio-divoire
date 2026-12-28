@@ -441,7 +441,7 @@ footer{margin-top:22px;font-size:12.5px}
 
 <div class="toast" id="toast"></div>
 
-<script src="config.js?v=1"></script>
+<script src="config.js?v=2"></script>
 <script>
 const $ = s => document.querySelector(s);
 const store = {
@@ -451,59 +451,13 @@ const store = {
 const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => Math.round(n).toLocaleString('fr-FR').replace(/\s/g, '\u00a0') + '\u00a0FCFA';
 
-const P = [
-  {id:'tomates',  nom:'Tomates bio',               prix:1500,  u:'kg',        cat:'Légumes',           img:'p-tomates'},
-  {id:'carottes', nom:'Carottes fraîches',         prix:900,  u:'kg',        cat:'Légumes',           img:'p-carottes'},
-  {id:'epinards', nom:'Épinards verts',            prix:800,  u:'botte',     cat:'Herbes & verdures', img:'p-epinards'},
-  {id:'pommes',   nom:'Pommes rouges',             prix:1800,  u:'kg',        cat:'Fruits',            img:'p-pommes'},
-  {id:'oeufs',    nom:'Œufs fermiers (x6)',        prix:1200,  u:'boîte',     cat:'Laitiers & œufs',   img:'p-oeufs'},
-  {id:'panier',   nom:'Panier de légumes',         prix:6000,  u:'panier',    cat:'Légumes',           img:'cat-legumes'},
-  {id:'corbeille',nom:'Corbeille de fruits',       prix:7500, u:'corbeille', cat:'Fruits',            img:'cat-fruits'},
-  {id:'herbes',   nom:'Herbes aromatiques en pot', prix:2000,  u:'pot',       cat:'Herbes & verdures', img:'cat-herbes'},
-  {id:'plateau',  nom:'Plateau fromage & lait',    prix:5500,  u:'plateau',   cat:'Laitiers & œufs',   img:'cat-laitiers'},
-  {id:'noix',     nom:'Mélange de noix',           prix:3500,  u:'250 g',     cat:'Noix & graines',    img:'cat-noix'},
-  {id:'oignons', nom:'Oignons', prix:700, u:'kg', cat:'Légumes', img:'p-oignons'},
-  {id:'pommesdeterre', nom:'Pommes de terre', prix:800, u:'kg', cat:'Légumes', img:'p-pommesdeterre'},
-  {id:'aubergines', nom:'Aubergines', prix:600, u:'kg', cat:'Légumes', img:'p-aubergines'},
-  {id:'gombo', nom:'Gombo frais', prix:500, u:'500 g', cat:'Légumes', img:'p-gombo'},
-  {id:'piments', nom:'Piments frais', prix:500, u:'250 g', cat:'Légumes', img:'p-piments'},
-  {id:'chou', nom:'Chou vert', prix:600, u:'pièce', cat:'Légumes', img:'p-chou'},
-  {id:'poivrons', nom:'Poivrons', prix:1500, u:'kg', cat:'Légumes', img:'p-poivrons'},
-  {id:'concombres', nom:'Concombres', prix:500, u:'kg', cat:'Légumes', img:'p-concombres'},
-  {id:'ail', nom:'Ail', prix:700, u:'250 g', cat:'Légumes', img:'p-ail'},
-  {id:'patatedouce', nom:'Patates douces', prix:600, u:'kg', cat:'Légumes', img:'p-patatedouce'},
-  {id:'manioc', nom:'Manioc', prix:400, u:'kg', cat:'Légumes', img:'p-manioc'},
-  {id:'plantain', nom:'Bananes plantain', prix:1000, u:'kg', cat:'Légumes', img:'p-plantain'},
-  {id:'mais', nom:'Maïs frais', prix:500, u:'3 épis', cat:'Légumes', img:'p-mais'},
-  {id:'gingembre', nom:'Gingembre', prix:1500, u:'kg', cat:'Légumes', img:'p-gingembre'},
-  {id:'bananes', nom:'Bananes douces', prix:700, u:'kg', cat:'Fruits', img:'p-bananes'},
-  {id:'mangues', nom:'Mangues', prix:1000, u:'kg', cat:'Fruits', img:'p-mangues'},
-  {id:'ananas', nom:'Ananas', prix:800, u:'pièce', cat:'Fruits', img:'p-ananas'},
-  {id:'oranges', nom:'Oranges', prix:800, u:'kg', cat:'Fruits', img:'p-oranges'},
-  {id:'papaye', nom:'Papaye', prix:900, u:'pièce', cat:'Fruits', img:'p-papaye'},
-  {id:'pasteque', nom:'Pastèque', prix:1500, u:'pièce', cat:'Fruits', img:'p-pasteque'},
-  {id:'avocats', nom:'Avocats', prix:1200, u:'kg', cat:'Fruits', img:'p-avocats'},
-  {id:'citrons', nom:'Citrons', prix:900, u:'kg', cat:'Fruits', img:'p-citrons'},
-  {id:'coco', nom:'Noix de coco', prix:500, u:'pièce', cat:'Fruits', img:'p-coco'},
-  {id:'persil', nom:'Persil', prix:300, u:'botte', cat:'Herbes & verdures', img:'p-persil'},
-  {id:'menthe', nom:'Menthe fraîche', prix:300, u:'botte', cat:'Herbes & verdures', img:'p-menthe'},
-  {id:'basilic', nom:'Basilic', prix:400, u:'botte', cat:'Herbes & verdures', img:'p-basilic'},
-  {id:'laitue', nom:'Laitue', prix:500, u:'pièce', cat:'Herbes & verdures', img:'p-laitue'},
-  {id:'lait', nom:'Lait frais', prix:1000, u:'litre', cat:'Laitiers & œufs', img:'p-lait'},
-  {id:'yaourt', nom:'Yaourt nature', prix:600, u:'pot', cat:'Laitiers & œufs', img:'p-yaourt'},
-  {id:'fromage', nom:'Fromage', prix:3500, u:'250 g', cat:'Laitiers & œufs', img:'p-fromage'},
-  {id:'beurre', nom:'Beurre', prix:2000, u:'250 g', cat:'Laitiers & œufs', img:'p-beurre'},
-  {id:'arachides', nom:'Arachides', prix:1000, u:'kg', cat:'Noix & graines', img:'p-arachides'},
-  {id:'cajou', nom:'Noix de cajou', prix:3500, u:'250 g', cat:'Noix & graines', img:'p-cajou'},
-  {id:'amandes', nom:'Amandes', prix:4000, u:'250 g', cat:'Noix & graines', img:'p-amandes'},
-  {id:'sesame', nom:'Graines de sésame', prix:1200, u:'500 g', cat:'Noix & graines', img:'p-sesame'}
-];
-const byId = Object.fromEntries(P.map(p => [p.id, p]));
-const CATS = ['Tous', 'Légumes', 'Fruits', 'Herbes & verdures', 'Laitiers & œufs', 'Noix & graines'];
-const CFG = window.BIO_CONFIG || {}, ONLINE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
-const PER = 10, FREE = CFG.LIVRAISON_GRATUITE || 20000;
+/* Catalogue, prix et tarifs de livraison : catalogue.json (le même fichier sert à l'API qui recalcule les totaux). */
+let P = [], byId = {}, CAT = {};
+let CATS = ['Tous'];
+const CFG = window.BIO_CONFIG || {}, API = (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && CFG.API_LOCALE) || CFG.API || '', ONLINE = !!API;
+const PER = 10;
+let FREE = 20000;
 let cart = store.get('gb_cart', {}), favs = store.get('gb_favs', []);
-for (const k of Object.keys(cart)) if (!byId[k]) delete cart[k];
 let filter = 'Tous', page = 0, showAll = false, timer;
 
 function notify(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(timer); timer = setTimeout(() => t.classList.remove('show'), 2400); }
@@ -584,11 +538,11 @@ function km(a, b){
 function fee(sub, dist){
   if (sub >= FREE) return 0;
   if (dist == null) return undefined;
-  const t = (CFG.TARIFS || []).find(t => dist <= t.jusqua);
+  const t = (CAT.tarifs || []).find(t => dist <= t.jusqua);
   return t ? t.prix : null;
 }
 function recap(){
-  const sub = subtotal(), dist = pos && CFG.BOUTIQUE ? km(CFG.BOUTIQUE, pos) : null, f = fee(sub, dist);
+  const sub = subtotal(), dist = pos && CAT.boutique ? km(CAT.boutique, pos) : null, f = fee(sub, dist);
   const liv = f === 0 ? 'Gratuite' : f === undefined ? 'Calculée avec votre position' : f === null ? 'À confirmer par téléphone' : fmt(f);
   const el = $('#recap');
   if (el) el.innerHTML = `<div><span>Sous-total</span><b>${fmt(sub)}</b></div><div><span>Livraison${dist != null ? ` (environ ${dist.toFixed(1).replace('.', ',')} km)` : ''}</span><b>${liv}</b></div><div class="big"><span>Total</span><b>${fmt(sub + (f || 0))}${f === null ? ' + livraison' : ''}</b></div>`;
@@ -631,46 +585,39 @@ function locate(){
     recap();
   }, {enableHighAccuracy: true, timeout: 20000, maximumAge: 0});
 }
-const api = (path, body) => fetch(CFG.SUPABASE_URL + '/rest/v1/' + path, {method: 'POST', headers: {apikey: CFG.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + CFG.SUPABASE_ANON_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal'}, body: JSON.stringify(body)});
 async function sendOrder(o){
-  if (!ONLINE) {
-    const all = store.get('bio_orders_demo', []);
-    all.unshift({...o, id: Date.now(), statut: 'nouvelle', created_at: new Date().toISOString()});
-    store.set('bio_orders_demo', all);
-    return;
-  }
-  const r = await api('bio_orders', o);
-  if (!r.ok) throw new Error(await r.text());
+  const r = await fetch(API + '/api/commandes', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(o)});
+  const d = await r.json().catch(() => null);
+  if (!r.ok) throw new Error((d && d.error) || '');
+  return d;
 }
 async function placeOrder(){
   if (!pos) { const el = $('#gps'); el.className = 'note err'; el.textContent = 'Indiquez votre position GPS pour valider la commande.'; el.scrollIntoView({block: 'center'}); return; }
-  const {sub, dist, f} = recap(), ids = Object.keys(cart), btn = $('#send');
+  const ids = Object.keys(cart), btn = $('#send');
   const o = {
-    ref: 'BI-' + Array.from({length: 6}, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join(''),
     client_nom: $('#on').value.trim(), telephone: $('#ot').value.trim(),
-    lat: pos.lat, lng: pos.lng, precision_m: pos.acc, distance_km: dist == null ? null : Math.round(dist * 10) / 10,
+    lat: pos.lat, lng: pos.lng, precision_m: pos.acc,
     repere: $('#oa').value.trim() || null,
-    articles: ids.map(i => ({id: i, nom: byId[i].nom, qte: cart[i], prix: byId[i].prix, unite: byId[i].u})),
-    sous_total: sub, livraison: f == null ? null : f, total: sub + (f || 0)
+    articles: ids.map(i => ({id: i, qte: cart[i]}))
   };
   btn.disabled = true; btn.textContent = 'Envoi en cours…';
-  try { await sendOrder(o); }
-  catch (err) { btn.disabled = false; btn.textContent = 'Valider la commande'; notify("La commande n'a pas pu être envoyée. Vérifiez votre connexion et réessayez."); return; }
+  let r;
+  try { r = await sendOrder(o); }
+  catch (err) { btn.disabled = false; btn.innerHTML = 'Valider la commande <svg class="i"><use href="#arrow"/></svg>'; notify(err.message || "La commande n'a pas pu être envoyée. Vérifiez votre connexion et réessayez."); return; }
   store.set('bio_client', {nom: o.client_nom, tel: o.telephone});
   const mine = store.get('gb_orders', []);
-  mine.unshift({n: o.ref, date: new Date().toLocaleDateString('fr-FR'), total: o.total, items: ids.reduce((s, i) => s + cart[i], 0)});
+  mine.unshift({n: r.ref, date: new Date().toLocaleDateString('fr-FR'), total: r.total, items: ids.reduce((s, i) => s + cart[i], 0)});
   store.set('gb_orders', mine);
   cart = {}; renderCart();
-  const liv = f === 0 ? 'gratuite' : f === null ? 'à confirmer par téléphone' : fmt(f);
-  modal('Commande envoyée', `<div class="box"><b>Merci ${esc(o.client_nom)} !</b><br>Numéro de commande : <b>${o.ref}</b><br>Total : <b>${fmt(o.total)}</b>${f === null ? ' + livraison' : ''} · livraison ${liv}</div><p>Notre équipe prépare votre commande et vous contacte au ${esc(o.telephone)} pour la livraison.</p><p>Conservez ce numéro pour suivre votre commande.</p><button class="link" data-open="suivi">Suivre ma commande</button>${ONLINE ? '' : '<p class="note err">Mode démonstration : la base de données n\'est pas encore branchée, cette commande n\'est pas transmise à la boutique.</p>'}`);
+  const f = r.livraison, liv = f === 0 ? 'gratuite' : f === null ? 'à confirmer par téléphone' : fmt(f);
+  modal('Commande envoyée', `<div class="box"><b>Merci ${esc(o.client_nom)} !</b><br>Numéro de commande : <b>${esc(r.ref)}</b><br>Total : <b>${fmt(r.total)}</b>${f === null ? ' + livraison' : ''} · livraison ${liv}</div><p>Notre équipe prépare votre commande et vous contacte au ${esc(o.telephone)} pour la livraison.</p><p>Conservez ce numéro pour suivre votre commande.</p><button class="link" data-open="suivi">Suivre ma commande</button>`);
 }
 async function track(num){
   const out = $('#track');
   out.innerHTML = '<p class="empty">Recherche…</p>';
   let o = null;
   try {
-    if (ONLINE) { const r = await fetch(CFG.SUPABASE_URL + '/rest/v1/rpc/bio_track', {method: 'POST', headers: {apikey: CFG.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + CFG.SUPABASE_ANON_KEY, 'Content-Type': 'application/json'}, body: JSON.stringify({p_ref: num})}); const d = await r.json(); o = Array.isArray(d) ? d[0] : null; }
-    else o = store.get('bio_orders_demo', []).find(x => x.ref === num) || null;
+    if (/^BI-[A-Z0-9]{6}$/.test(num)) { const r = await fetch(API + '/api/suivi/' + encodeURIComponent(num)); if (!r.ok) throw new Error(); o = await r.json(); }
   } catch (e) { out.innerHTML = '<p class="empty">Impossible de vérifier pour le moment. Réessayez dans un instant.</p>'; return; }
   if (!$('#track')) return;
   out.innerHTML = o ? `<div class="box"><b>Commande ${esc(o.ref)}</b><br>Passée le ${new Date(o.created_at).toLocaleDateString('fr-FR')} · ${fmt(o.total)}<br>Statut : <b>${STATUTS[o.statut] || esc(o.statut)}</b></div>` : '<p class="empty">Aucune commande trouvée avec ce numéro.</p>';
@@ -714,7 +661,13 @@ function spy(){
 }
 addEventListener('scroll', spy, {passive: true});
 
-renderShop(); renderCart(); spy();
+spy();
+fetch('catalogue.json?v=2').then(r => r.json()).then(d => {
+  CAT = d; P = d.produits; byId = Object.fromEntries(P.map(p => [p.id, p]));
+  CATS = ['Tous', ...d.categories]; FREE = d.livraison_gratuite;
+  for (const k of Object.keys(cart)) if (!byId[k]) delete cart[k];
+  renderShop(); renderCart();
+}).catch(() => { $('#grid').innerHTML = '<p class="none">Impossible de charger les produits. Vérifiez votre connexion puis rechargez la page.</p>'; });
 </script>
 </body>
 </html>

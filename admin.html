@@ -24,7 +24,7 @@ header .wrap{display:flex;align-items:center;justify-content:space-between;gap:1
 .btn.y{background:var(--yellow);color:var(--ink)}
 .btn.red{background:none;border:1.5px solid #d9776f;color:#f3b1ab}
 .btn:disabled{opacity:.5;cursor:default}
-.demo{background:#5a4300;color:#ffe9a8;font-size:13px;padding:9px 0;text-align:center}
+.sync.off{color:#ffb4a8;font-weight:600}
 .alert{background:var(--yellow);color:var(--ink);font-weight:600;font-size:14px;padding:10px 0;text-align:center;display:none;cursor:pointer}
 .alert.show{display:block}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}
@@ -68,15 +68,15 @@ code{background:#e7e1d5;padding:2px 6px;border-radius:5px;font-size:12px;word-br
 </head>
 <body>
 
-<div class="demo" id="demo" hidden><div class="wrap">Mode démonstration : la base de données n'est pas branchée. Seules les commandes passées sur cet appareil s'affichent ici.</div></div>
 <div class="alert" id="alert"><div class="wrap" id="alert-txt"></div></div>
 
 <header><div class="wrap">
-  <div class="brand"><em>Bio</em> d’Ivoire<small>Espace administrateur — commandes</small></div>
+  <div class="brand"><em>Bio</em> d’Ivoire<small>Espace administrateur — <span id="who"></span> · <span id="sync" class="sync"></span></small></div>
   <div class="hb" id="hb" hidden>
     <button class="btn y" id="notif">Activer les notifications</button>
     <a class="btn ghost" href="index.html">Voir la boutique</a>
-    <button class="btn ghost" id="logout" hidden>Se déconnecter</button>
+    <button class="btn ghost" id="chpw">Mot de passe</button>
+    <button class="btn ghost" id="logout">Se déconnecter</button>
   </div>
 </div></header>
 
@@ -85,11 +85,13 @@ code{background:#e7e1d5;padding:2px 6px;border-radius:5px;font-size:12px;word-br
     <h2 id="lt">Connexion administrateur</h2>
     <p id="lp">Connectez-vous pour voir les commandes.</p>
     <form id="f-login">
-      <label for="le">E-mail</label><input id="le" type="email" required autocomplete="username">
+      <div id="le-row"><label for="le">E-mail</label><input id="le" type="email" required autocomplete="username"></div>
       <label for="lw">Mot de passe</label><input id="lw" type="password" required minlength="8" autocomplete="current-password">
+      <div id="lw2-row" hidden><label for="lw2">Confirmer le mot de passe</label><input id="lw2" type="password" minlength="8" autocomplete="new-password"></div>
       <button class="btn" id="lb">Se connecter</button>
     </form>
-    <button class="sw" id="sw">Première fois ? Créer le compte administrateur</button>
+    <button class="sw" id="forgot">Mot de passe oublié ?</button>
+    <button class="sw" id="back" hidden>Retour aux commandes</button>
     <p class="msg" id="lm"></p>
   </section>
 
@@ -100,17 +102,27 @@ code{background:#e7e1d5;padding:2px 6px;border-radius:5px;font-size:12px;word-br
   </section>
 </main>
 
-<script src="config.js?v=1"></script>
+<script src="config.js?v=2"></script>
 <script>
 const $ = s => document.querySelector(s);
-const CFG = window.BIO_CONFIG || {}, ONLINE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
+const CFG = window.BIO_CONFIG || {}, API = (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && CFG.API_LOCALE) || CFG.API || '';
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt = n => Math.round(n).toLocaleString('fr-FR').replace(/\s/g, ' ') + ' FCFA';
+const fmt = n => Math.round(n).toLocaleString('fr-FR').replace(/\s/g, ' ') + ' FCFA';
 const LABEL = {nouvelle: 'Nouvelle', preparation: 'En préparation', livraison: 'En livraison', livree: 'Livrée', annulee: 'Annulée'};
 const NEXT = {nouvelle: ['preparation', 'Commencer la préparation'], preparation: ['livraison', 'Partir en livraison'], livraison: ['livree', 'Marquer comme livrée']};
 const TABS = [['toutes', 'Toutes'], ['nouvelle', 'Nouvelles'], ['encours', 'En cours'], ['livree', 'Livrées'], ['annulee', 'Annulées']];
-let sb = null, orders = [], tab = 'toutes', known = null, unread = 0, signup = false;
+const POLL = 10000;
+let orders = [], tab = 'toutes', unread = 0, since = null, timer = null, busy = false, mode = 'login', invite = '';
+let token = localStorage.getItem('bio_admin_token') || '';
 const baseTitle = document.title;
+
+async function api(path, opts = {}){
+  const r = await fetch(API + path, {...opts, headers: {'Content-Type': 'application/json', ...(token ? {Authorization: 'Bearer ' + token} : {})}});
+  const d = await r.json().catch(() => null);
+  if (r.status === 401 && token && !path.endsWith('/login')) { token = ''; localStorage.removeItem('bio_admin_token'); stop(); showLogin(); say((d && d.error) || 'Session expirée, reconnectez-vous.', 'err'); throw new Error('401'); }
+  if (!r.ok) throw new Error((d && d.error) || 'Erreur ' + r.status);
+  return d;
+}
 
 /* ---------- Affichage ---------- */
 function wa(tel){ let d = tel.replace(/\D/g, ''); if (d.length === 10) d = '225' + d; return 'https://wa.me/' + d; }
@@ -119,11 +131,12 @@ function card(o){
   const items = (o.articles || []).map(a => `<li><span>${esc(a.qte)} × ${esc(a.nom)} <small>(${esc(a.unite)})</small></span><b>${fmt(a.qte * a.prix)}</b></li>`).join('');
   const liv = o.livraison === 0 ? 'Gratuite' : o.livraison == null ? 'À confirmer avec le client' : fmt(o.livraison);
   const map = `https://www.google.com/maps?q=${o.lat},${o.lng}`, dir = `https://www.google.com/maps/dir/?api=1&destination=${o.lat},${o.lng}`;
+  const tel = esc(o.telephone.replace(/[^0-9+]/g, ''));
   return `<article class="order ${esc(o.statut)}" data-ref="${esc(o.ref)}">
     <div class="oh"><h3>${esc(o.ref)}<small>${d.toLocaleDateString('fr-FR')} à ${d.toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'})}</small></h3><span class="pill">${LABEL[o.statut] || esc(o.statut)}</span></div>
     <div class="grid">
       <div>
-        <div class="blk"><h4>Client</h4><p><b>${esc(o.client_nom)}</b><br><a href="tel:${esc(o.telephone.replace(/[^0-9+]/g, ''))}">${esc(o.telephone)}</a></p></div>
+        <div class="blk"><h4>Client</h4><p><b>${esc(o.client_nom)}</b><br><a href="tel:${tel}">${esc(o.telephone)}</a></p></div>
         <div class="blk" style="margin-top:10px"><h4>Position de livraison</h4><p>${o.distance_km != null ? 'À environ ' + String(o.distance_km).replace('.', ',') + ' km de la boutique' : 'Distance inconnue'}${o.precision_m != null ? ' · précision ± ' + esc(o.precision_m) + ' m' : ''}<br><small>${esc(o.lat)}, ${esc(o.lng)}</small>${o.repere ? '<br>Repère : ' + esc(o.repere) : ''}</p></div>
       </div>
       <div class="blk"><h4>Produits commandés</h4><ul class="items">${items}</ul>
@@ -131,12 +144,12 @@ function card(o){
       </div>
     </div>
     <div class="acts">
-      ${nx ? `<button class="btn" data-set="${o.ref}:${nx[0]}">${nx[1]}</button>` : ''}
+      ${nx ? `<button class="btn" data-set="${o.id}:${nx[0]}">${nx[1]}</button>` : ''}
       <a class="btn lk" href="${dir}" target="_blank" rel="noopener">Itinéraire</a>
       <a class="btn lk" href="${map}" target="_blank" rel="noopener">Voir sur la carte</a>
-      <a class="btn lk" href="tel:${esc(o.telephone.replace(/[^0-9+]/g, ''))}">Appeler</a>
+      <a class="btn lk" href="tel:${tel}">Appeler</a>
       <a class="btn lk" href="${wa(o.telephone)}" target="_blank" rel="noopener">WhatsApp</a>
-      ${['nouvelle', 'preparation', 'livraison'].includes(o.statut) ? `<button class="btn cancel" data-set="${o.ref}:annulee">Annuler</button>` : ''}
+      ${['nouvelle', 'preparation', 'livraison'].includes(o.statut) ? `<button class="btn cancel" data-set="${o.id}:annulee">Annuler</button>` : ''}
     </div>
   </article>`;
 }
@@ -174,95 +187,107 @@ function refreshNotifBtn(){
   else if (Notification.permission === 'denied') { b.textContent = 'Notifications bloquées'; b.disabled = true; }
 }
 
-/* ---------- Données ---------- */
-function setOrders(list, announce){
-  const fresh = known ? list.filter(o => !known.has(o.ref)) : [];
-  orders = list; known = new Set(list.map(o => o.ref));
+/* ---------- Données : vérification toutes les 10 secondes ---------- */
+function merge(list, announce){
+  const byId = new Map(orders.map(o => [o.id, o])), fresh = [];
+  for (const o of list) { if (!byId.has(o.id) && announce) fresh.push(o); byId.set(o.id, o); }
+  orders = [...byId.values()].sort((a, b) => b.created_at.localeCompare(a.created_at));
   render(fresh[0] && fresh[0].ref);
-  if (announce) fresh.reverse().forEach(alertNew);
+  fresh.reverse().forEach(o => { if (o.statut === 'nouvelle') alertNew(o); });
+  $('#sync').textContent = 'À jour à ' + new Date().toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit', second: '2-digit'});
+  $('#sync').classList.remove('off');
 }
-async function load(announce){
-  if (!ONLINE) { let l = []; try { l = JSON.parse(localStorage.getItem('bio_orders_demo')) || []; } catch (e) {} return setOrders(l, announce); }
-  const {data, error} = await sb.from('bio_orders').select('*').order('created_at', {ascending: false}).limit(300);
-  if (!error) setOrders(data || [], announce);
+async function load(){
+  if (busy) return;
+  busy = true;
+  try {
+    const d = await api('/api/admin/commandes' + (since ? '?since=' + encodeURIComponent(since) : ''));
+    merge(d.commandes, since !== null);
+    since = d.now;
+  } catch (e) { if (e.message !== '401') { $('#sync').textContent = 'Connexion perdue, nouvel essai…'; $('#sync').classList.add('off'); } }
+  finally { busy = false; }
 }
-async function setStatus(ref, statut){
-  if (statut === 'annulee' && !confirm('Annuler la commande ' + ref + ' ?')) return;
-  if (!ONLINE) {
-    const l = orders.map(o => o.ref === ref ? {...o, statut} : o);
-    try { localStorage.setItem('bio_orders_demo', JSON.stringify(l)); } catch (e) {}
-    return setOrders(l, false);
-  }
-  const {error} = await sb.from('bio_orders').update({statut}).eq('ref', ref);
-  if (error) alert("Le statut n'a pas pu être modifié : " + error.message);
-  load(false);
+async function setStatus(id, statut){
+  const o = orders.find(x => x.id === +id);
+  if (statut === 'annulee' && !confirm('Annuler la commande ' + (o ? o.ref : '') + ' ?')) return;
+  try { merge([await api(`/api/admin/commandes/${id}/statut`, {method: 'POST', body: JSON.stringify({statut})})], false); }
+  catch (e) { if (e.message !== '401') alert("Le statut n'a pas pu être modifié : " + e.message); }
 }
-function start(){
-  $('#login').hidden = true; $('#board').hidden = false; $('#hb').hidden = false; $('#logout').hidden = !ONLINE;
+function stop(){ clearInterval(timer); timer = null; }
+function start(email){
+  $('#login').hidden = true; $('#board').hidden = false; $('#hb').hidden = false;
+  $('#who').textContent = email || '';
   refreshNotifBtn();
-  load(false);
-  if (ONLINE) {
-    sb.channel('bio-orders').on('postgres_changes', {event: '*', schema: 'public', table: 'bio_orders'}, () => load(true)).subscribe();
-    setInterval(() => load(true), 45000);
-  } else {
-    addEventListener('storage', e => { if (e.key === 'bio_orders_demo') load(true); });
-    setInterval(() => load(true), 5000);
-  }
+  orders = []; since = null;
+  load();
+  stop(); timer = setInterval(load, POLL);
 }
 
 /* ---------- Connexion ---------- */
 function say(t, cls){ const m = $('#lm'); m.innerHTML = t; m.className = 'msg ' + (cls || ''); }
-function showLogin(){ $('#login').hidden = false; $('#board').hidden = true; $('#hb').hidden = true; }
-async function enter(){
-  const {data: {user}} = await sb.auth.getUser();
-  if (!user) return showLogin();
-  const {data} = await sb.from('bio_admins').select('user_id').eq('user_id', user.id).maybeSingle();
-  if (data) return start();
-  showLogin();
-  $('#f-login').hidden = true; $('#sw').hidden = true; $('#logout').hidden = false; $('#hb').hidden = false; $('#notif').hidden = true;
-  $('#lt').textContent = 'Compte en attente d\'autorisation';
-  $('#lp').textContent = 'Votre compte est créé, mais il n\'est pas encore autorisé à voir les commandes.';
-  say(`Compte : ${esc(user.email)}<br>Identifiant : <code>${esc(user.id)}</code>`, 'ok');
+function setMode(m){
+  mode = m;
+  const T = {
+    login: ['Connexion administrateur', 'Connectez-vous pour voir les commandes.', 'Se connecter'],
+    invite: ['Créer votre compte administrateur', 'Choisissez l\'e-mail et le mot de passe qui serviront à vous connecter (8 caractères minimum).', 'Créer mon compte'],
+    password: ['Changer mon mot de passe', 'Choisissez un nouveau mot de passe (8 caractères minimum).', 'Enregistrer']
+  }[m];
+  $('#lt').textContent = T[0]; $('#lp').textContent = T[1]; $('#lb').textContent = T[2];
+  $('#le-row').hidden = m === 'password';
+  $('#le').required = m !== 'password';
+  $('#lw2-row').hidden = m === 'login';
+  $('#lw2').required = m !== 'login';
+  $('#lw').autocomplete = m === 'login' ? 'current-password' : 'new-password';
+  $('#forgot').hidden = m !== 'login';
+  $('#back').hidden = m !== 'password';
+  say('');
 }
-async function init(){
-  if (!ONLINE) { $('#demo').hidden = false; return start(); }
-  await new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'; s.onload = ok; s.onerror = ko; document.head.appendChild(s); })
-    .catch(() => { showLogin(); say('Impossible de charger la connexion. Vérifiez votre accès à Internet.', 'err'); throw new Error('cdn'); });
-  sb = supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
-  enter();
-}
+function showLogin(){ $('#login').hidden = false; $('#board').hidden = true; $('#hb').hidden = mode !== 'password'; }
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-set],[data-tab],#notif,#logout,#sw,#alert');
+  const t = e.target.closest('[data-set],[data-tab],#notif,#logout,#alert,#chpw,#back,#forgot');
   if (!t) return;
-  if (t.dataset.set) { const [ref, st] = t.dataset.set.split(':'); setStatus(ref, st); }
+  if (t.dataset.set) { const [id, st] = t.dataset.set.split(':'); setStatus(id, st); }
   else if (t.dataset.tab) { tab = t.dataset.tab; render(); }
   else if (t.id === 'notif') { beep(); if ('Notification' in window) Notification.requestPermission().then(refreshNotifBtn); }
-  else if (t.id === 'logout') sb.auth.signOut().then(() => location.reload());
+  else if (t.id === 'logout') { api('/api/admin/logout', {method: 'POST'}).catch(() => {}).finally(() => { localStorage.removeItem('bio_admin_token'); location.reload(); }); }
   else if (t.id === 'alert') { clearAlert(); tab = 'nouvelle'; render(); scrollTo({top: 0, behavior: 'smooth'}); }
-  else if (t.id === 'sw') {
-    signup = !signup;
-    $('#lt').textContent = signup ? 'Créer le compte administrateur' : 'Connexion administrateur';
-    $('#lp').textContent = signup ? 'Choisissez l\'e-mail et le mot de passe du compte administrateur (8 caractères minimum).' : 'Connectez-vous pour voir les commandes.';
-    $('#lb').textContent = signup ? 'Créer le compte' : 'Se connecter';
-    $('#lw').autocomplete = signup ? 'new-password' : 'current-password';
-    t.textContent = signup ? 'J\'ai déjà un compte : me connecter' : 'Première fois ? Créer le compte administrateur';
-    say('');
-  }
+  else if (t.id === 'chpw') { setMode('password'); showLogin(); $('#lw').focus(); }
+  else if (t.id === 'back') { setMode('login'); $('#login').hidden = true; $('#board').hidden = false; }
+  else if (t.id === 'forgot') say('Demandez un nouveau lien d\'invitation à la personne qui gère le site : il permet de choisir un nouveau mot de passe.', 'ok');
 });
 document.addEventListener('submit', async e => {
   e.preventDefault();
   if (e.target.id !== 'f-login') return;
   const email = $('#le').value.trim(), password = $('#lw').value;
-  say('Un instant…');
-  const {data, error} = signup ? await sb.auth.signUp({email, password}) : await sb.auth.signInWithPassword({email, password});
-  if (error) return say(signup ? 'Le compte n\'a pas pu être créé : ' + esc(error.message) : 'E-mail ou mot de passe incorrect.', 'err');
-  if (signup && !data.session) return say('Compte créé. Ouvrez le lien de confirmation reçu par e-mail, puis connectez-vous.', 'ok');
-  say('');
-  enter();
+  if (mode !== 'login' && password !== $('#lw2').value) return say('Les deux mots de passe ne sont pas identiques.', 'err');
+  say('Un instant…'); $('#lb').disabled = true;
+  try {
+    if (mode === 'password') {
+      await api('/api/admin/password', {method: 'POST', body: JSON.stringify({password})});
+      e.target.reset(); setMode('login'); $('#login').hidden = true; $('#board').hidden = false;
+      return alert('Mot de passe modifié. Les autres appareils connectés ont été déconnectés.');
+    }
+    const d = mode === 'invite'
+      ? await api('/api/admin/invitation', {method: 'POST', body: JSON.stringify({code: invite, email, password})})
+      : await api('/api/admin/login', {method: 'POST', body: JSON.stringify({email, password})});
+    token = d.token; localStorage.setItem('bio_admin_token', token);
+    if (mode === 'invite') history.replaceState(null, '', location.pathname);
+    e.target.reset(); setMode('login'); start(d.email);
+  } catch (err) { if (err.message !== '401') say(esc(err.message === 'Failed to fetch' ? 'Pas de connexion Internet. Réessayez.' : err.message), 'err'); }
+  finally { $('#lb').disabled = false; }
 });
-addEventListener('focus', () => { if (unread && !$('#alert').classList.contains('show')) clearAlert(); });
-init();
+addEventListener('focus', () => { if (unread) clearAlert(); load(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && timer) load(); });
+
+(async function init(){
+  const m = /invitation=([A-Za-z0-9]+)/.exec(location.hash);
+  if (m) { invite = m[1]; setMode('invite'); return showLogin(); }
+  setMode('login');
+  if (!token) return showLogin();
+  try { const me = await api('/api/admin/me'); start(me.email); }
+  catch (e) { if (e.message !== '401') { showLogin(); say('Impossible de joindre le serveur. Vérifiez votre connexion puis rechargez la page.', 'err'); } }
+})();
 </script>
 </body>
 </html>

@@ -1,0 +1,18 @@
+{
+  // Bio d'Ivoire : API (Cloudflare Worker) + base de données (D1)
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bio-divoire-api",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "bio-divoire",
+      "database_id": "47d42399-a476-495e-9012-d205e289a6e0"
+    }
+  ],
+  "vars": {
+    // Sites autorisés à appeler l'API (séparés par des virgules)
+    "ALLOWED_ORIGINS": "https://amadoutraore-debug.github.io,http://localhost:8672"
+  }
+}
