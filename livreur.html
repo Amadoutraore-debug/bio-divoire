@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Espace livreur — Bio d’Ivoire</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="espace.css?v=1">
+</head>
+<body>
+<div class="alert" id="alert"><div class="wrap" id="alert-txt"></div></div>
+<header><div class="wrap">
+  <div class="brand"><em>Bio</em> d’Ivoire<small>Espace livreur<span id="who"></span></small></div>
+  <div class="hb" id="hb" hidden>
+    <button class="btn y" id="notif">Activer les notifications</button>
+    <button class="btn ghost" id="logout">Se déconnecter</button>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <section class="login" id="auth" hidden>
+    <div id="a-login">
+      <h2>Connexion livreur</h2>
+      <p>Connectez-vous pour voir les courses qui vous sont attribuées.</p>
+      <form id="f-login" class="fm">
+        <label for="le">E-mail</label><input id="le" type="email" required autocomplete="username">
+        <label for="lw">Mot de passe</label><input id="lw" type="password" required minlength="8" autocomplete="current-password">
+        <button class="btn">Se connecter</button>
+      </form>
+      <p class="hint" style="margin-top:12px">Pas encore de compte ou mot de passe oublié ? Demandez un lien à l'administrateur de Bio d’Ivoire.</p>
+    </div>
+    <div id="a-invite" hidden>
+      <h2 id="it">Créer mon compte livreur</h2>
+      <p>Choisissez l'e-mail et le mot de passe qui vous serviront à vous connecter.</p>
+      <form id="f-invite" class="fm">
+        <div id="ie-row"><label for="ie">E-mail</label><input id="ie" type="email" autocomplete="username"></div>
+        <label for="iw">Mot de passe (8 caractères minimum)</label><input id="iw" type="password" required minlength="8" autocomplete="new-password">
+        <label for="iw2">Confirmer le mot de passe</label><input id="iw2" type="password" required minlength="8" autocomplete="new-password">
+        <button class="btn">Valider</button>
+      </form>
+    </div>
+    <p class="msg" id="lm"></p>
+  </section>
+
+  <section id="board" hidden>
+    <div class="stats" id="stats"></div>
+    <div class="tabs" id="tabs"></div>
+    <div class="orders" id="orders"><p class="empty">Chargement…</p></div>
+  </section>
+</main>
+
+<script src="config.js?v=3"></script>
+<script src="espace.js?v=1"></script>
+<script>
+Espace.init('livreur');
+let courses = [], tab = 'encours', known = null, timer = null, invite = '';
+const ST = {confirmee: 'En préparation chez le vendeur', prete: 'Colis prêts à récupérer', en_livraison: 'En livraison', livree: 'Livrée'};
+
+function say(t, cls){ const m = $('#lm'); m.innerHTML = t; m.className = 'msg ' + (cls || ''); }
+function screen(s){ $('#auth').hidden = s !== 'auth'; $('#board').hidden = s !== 'board'; $('#hb').hidden = s !== 'board'; }
+Espace.onLogout = msg => { clearInterval(timer); screen('auth'); $('#a-login').hidden = false; $('#a-invite').hidden = true; say(esc(msg), 'err'); };
+
+async function enter(){
+  let me;
+  try { me = await Espace.api('/api/me'); } catch (e) { if (e.message !== '401') { screen('auth'); say(esc(Espace.errText(e)), 'err'); } return; }
+  if (me.role !== 'livreur') { Espace.forget(); screen('auth'); return say('Ce compte n\'est pas un compte livreur.', 'err'); }
+  $('#who').textContent = ' — ' + me.livreur.nom;
+  screen('board'); Alerte.button();
+  load(); clearInterval(timer); timer = setInterval(load, 30000);
+}
+async function load(){
+  try {
+    const d = await Espace.api('/api/livreur/courses');
+    const fresh = known ? d.courses.filter(o => !known.has(o.id)) : [];
+    const pretes = known ? d.courses.filter(o => o.statut === 'prete' && (courses.find(x => x.id === o.id) || {}).statut === 'confirmee') : [];
+    known = new Set(d.courses.map(o => o.id));
+    courses = d.courses; render();
+    fresh.forEach(o => Alerte.show('Nouvelle course attribuée', `${o.ref} — ${o.parts.length} retrait(s)`, o.ref));
+    pretes.forEach(o => Alerte.show('Colis prêts à récupérer', o.ref, o.ref + '-prete'));
+  } catch (e) { if (e.message !== '401') $('#orders').innerHTML = `<p class="empty">${esc(Espace.errText(e))}</p>`; }
+}
+function render(){
+  const enc = courses.filter(o => o.statut !== 'livree'), today = new Date().toDateString();
+  const livAuj = courses.filter(o => o.statut === 'livree' && new Date(o.updated_at).toDateString() === today);
+  $('#stats').innerHTML = `<div class="stat"><b>${enc.length}</b><span>Courses en cours</span></div><div class="stat"><b>${livAuj.length}</b><span>Livrées aujourd'hui</span></div><div class="stat"><b>${fmt(livAuj.reduce((s, o) => s + (o.livraison || 0), 0))}</b><span>Frais de livraison du jour</span></div>`;
+  $('#tabs').innerHTML = [['encours', `En cours (${enc.length})`], ['livree', 'Livrées']].map(([k, l]) => `<button class="tab${k === tab ? ' on' : ''}" data-tab="${k}">${l}</button>`).join('');
+  const list = tab === 'encours' ? enc : courses.filter(o => o.statut === 'livree');
+  $('#orders').innerHTML = list.map(card).join('') || '<p class="empty">Aucune course pour le moment. Gardez cette page ouverte : elle sonne quand une course vous est attribuée.</p>';
+}
+function card(o){
+  const parts = o.parts.map(p => `<li class="${p.statut === 'pret' ? 'pret' : ''}"><b>${esc(p.boutique)}</b> — ${p.statut === 'pret' ? '✓ prêt' : 'en préparation'}<br>
+      ${p.telephone ? `<a href="${telHref(p.telephone)}">${esc(p.telephone)}</a> · ` : ''}${p.repere ? esc(p.repere) + ' · ' : ''}part du vendeur : ${fmt(p.montant)}
+      <div class="acts"><a class="btn lk" href="${dirUrl(p.lat, p.lng)}" target="_blank" rel="noopener">Itinéraire retrait</a>${p.telephone ? `<a class="btn lk" href="${wa(p.telephone)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}</div>
+      <small>${o.articles.filter(a => (a.vendeur_id || 0) === p.vendeur_id).map(a => esc(a.qte) + ' × ' + esc(a.nom)).join(', ')}</small></li>`).join('');
+  const liv = o.livraison == null ? 'à convenir avec le client' : fmt(o.livraison);
+  return `<article class="order ${o.statut === 'livree' ? 'livree' : o.statut === 'en_livraison' ? 'livraison' : 'nouvelle'}">
+    <div class="oh"><h3>${esc(o.ref)}<small>${dateFr(o.created_at)} · trajet ≈ ${String(o.distance_km).replace('.', ',')} km</small></h3><span class="pill">${ST[o.statut] || esc(o.statut)}</span></div>
+    <p class="step">1. Récupérer les colis</p><ul class="parts">${parts}</ul>
+    <p class="step">2. Livrer le client</p>
+    <div class="blk"><p><b>${esc(o.client_nom)}</b> · <a href="${telHref(o.telephone)}">${esc(o.telephone)}</a>${o.repere ? '<br>Repère : ' + esc(o.repere) : ''}</p></div>
+    <div class="sum"><div><span>Produits</span><span>${fmt(o.sous_total)}</span></div><div><span>Livraison (pour vous)</span><span>${liv}</span></div><div class="t"><span>À encaisser auprès du client</span><span>${fmt(o.total)}${o.livraison == null ? ' + livraison' : ''}</span></div></div>
+    <div class="acts">
+      <a class="btn lk" href="${dirUrl(o.lat, o.lng)}" target="_blank" rel="noopener">Itinéraire client</a>
+      <a class="btn lk" href="${telHref(o.telephone)}">Appeler le client</a>
+      <a class="btn lk" href="${wa(o.telephone)}" target="_blank" rel="noopener">WhatsApp client</a>
+      ${['confirmee', 'prete'].includes(o.statut) ? `<button class="btn" data-st="${o.id}:en_livraison">J'ai récupéré tous les colis</button>` : ''}
+      ${o.statut === 'en_livraison' ? `<button class="btn" data-st="${o.id}:livree">Livrée et encaissée</button>` : ''}
+    </div></article>`;
+}
+async function setStatut(id, statut){
+  if (statut === 'en_livraison' && courses.find(o => o.id === +id).parts.some(p => p.statut !== 'pret') && !confirm('Certains vendeurs n\'ont pas encore indiqué que leurs produits sont prêts. Avez-vous bien tout récupéré ?')) return;
+  if (statut === 'livree' && !confirm('Confirmer : la commande est livrée et le client a payé ?')) return;
+  try { await Espace.api(`/api/livreur/commandes/${id}/statut`, {method: 'POST', body: JSON.stringify({statut})}); load(); }
+  catch (e) { if (e.message !== '401') alert(Espace.errText(e)); }
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-tab],[data-st],#logout');
+  if (!t) return;
+  if (t.dataset.tab) { tab = t.dataset.tab; render(); }
+  else if (t.dataset.st) { const [id, s] = t.dataset.st.split(':'); setStatut(id, s); }
+  else if (t.id === 'logout') Espace.logout();
+});
+document.addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target, btn = f.querySelector('button');
+  try {
+    btn.disabled = true; say('Un instant…');
+    let d;
+    if (f.id === 'f-login') d = await Espace.api('/api/login', {method: 'POST', body: JSON.stringify({email: $('#le').value, password: $('#lw').value, role: 'livreur'})});
+    else {
+      if ($('#iw').value !== $('#iw2').value) throw new Error('Les deux mots de passe ne sont pas identiques.');
+      d = await Espace.api('/api/invitation', {method: 'POST', body: JSON.stringify({code: invite, email: $('#ie').value, password: $('#iw').value})});
+      history.replaceState(null, '', location.pathname);
+    }
+    Espace.save(d.token); f.reset(); say(''); enter();
+  } catch (err) { if (err.message !== '401') say(esc(Espace.errText(err)), 'err'); }
+  finally { btn.disabled = false; }
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden && timer) load(); });
+
+(function init(){
+  const m = /invitation=([A-Za-z0-9]+)/.exec(location.hash);
+  if (m) {
+    invite = m[1]; screen('auth'); $('#a-login').hidden = true; $('#a-invite').hidden = false;
+    if (/nouveau/.test(location.hash)) { $('#it').textContent = 'Choisir un nouveau mot de passe'; $('#ie-row').hidden = true; }
+    else $('#ie').required = true;
+    return;
+  }
+  if (!Espace.token) return screen('auth');
+  enter();
+})();
+</script>
+</body>
+</html>

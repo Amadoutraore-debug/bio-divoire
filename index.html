@@ -213,6 +213,7 @@ footer{margin-top:22px;font-size:12.5px}
 .res img{width:52px;height:52px;object-fit:cover;border-radius:8px}
 .res div{flex:1}.res b{display:block;font-size:14px}.res small{font-size:12px;color:#5e6b58}
 .res .add{margin:0;padding:8px 14px}
+.prod .vend{display:block;font-size:11.5px;color:#6c7765;margin-top:-2px}
 .abo-bar{background:#a4d233;color:#17300f;font-size:13.5px;padding:8px 0;text-align:center}.abo-bar .link{margin-left:8px;font-size:12.5px}
 .box{background:#e9f3d8;border-radius:12px;padding:14px 16px;margin:10px 0}
 .recap{background:#e9f3d8;border-radius:12px;padding:12px 16px;margin:16px 0 4px;font-size:14px}
@@ -282,7 +283,7 @@ footer{margin-top:22px;font-size:12.5px}
 </svg>
 
 <div class="topbar"><div class="wrap">
-  <span><svg class="i"><use href="#truck"/></svg><span><b>LIVRAISON GRATUITE</b>&nbsp;dès 20&nbsp;000&nbsp;FCFA d'achat</span></span>
+  <span><svg class="i"><use href="#truck"/></svg><span><b>LIVRAISON À BOUAKÉ</b>&nbsp;dès 500&nbsp;FCFA</span></span>
   <span><svg class="i"><use href="#leaf"/></svg>Mangez frais, vivez sainement</span>
   <span><svg class="i"><use href="#head"/></svg>Assistance 24h/24, 7j/7</span>
 </div></div>
@@ -294,6 +295,7 @@ footer{margin-top:22px;font-size:12.5px}
     <li><a href="#produits">Boutique</a></li>
     <li><a href="#categories">Catégories</a></li>
     <li><a href="#offres">Offres</a></li>
+    <li><a href="vendeur.html#inscription">Vendre</a></li>
     <li><a href="#apropos">À propos</a></li>
     <li><a href="#contact" data-open="contact">Contact</a></li>
   </ul></nav>
@@ -407,7 +409,7 @@ footer{margin-top:22px;font-size:12.5px}
       <li><a href="#produits">Boutique</a></li><li><a href="#categories">Catégories</a></li><li><a href="#offres">Offres</a></li><li><a href="#apropos">À propos</a></li><li><a href="#contact" data-open="contact">Contact</a></li>
     </ul></div>
     <div><h4>Service client</h4><ul>
-      <li><a href="#" data-open="account">Mes commandes</a></li><li><a href="#" data-open="abonnement">Devenir abonné</a></li><li><a href="#" data-open="suivi">Suivre ma commande</a></li><li><a href="#" data-open="livraison">Expédition &amp; livraison</a></li><li><a href="#" data-open="retours">Retours &amp; remboursements</a></li><li><a href="#" data-open="faq">FAQ</a></li>
+      <li><a href="#" data-open="account">Mes commandes</a></li><li><a href="#" data-open="abonnement">Devenir abonné</a></li><li><a href="vendeur.html#inscription">Vendre sur Bio d’Ivoire</a></li><li><a href="vendeur.html">Espace vendeur</a></li><li><a href="#" data-open="suivi">Suivre ma commande</a></li><li><a href="#" data-open="livraison">Expédition &amp; livraison</a></li><li><a href="#" data-open="retours">Retours &amp; remboursements</a></li><li><a href="#" data-open="faq">FAQ</a></li>
     </ul></div>
     <div><h4>Informations</h4><ul>
       <li><a href="#" data-open="confidentialite">Politique de confidentialité</a></li><li><a href="#" data-open="cgv">Conditions générales</a></li><li><a href="#" data-open="remboursement">Politique de remboursement</a></li><li><a href="#" data-open="blog">Blog</a></li><li><a href="#" data-open="carrieres">Carrières</a></li>
@@ -457,7 +459,7 @@ let P = [], byId = {}, CAT = {};
 let CATS = ['Tous'];
 const CFG = window.BIO_CONFIG || {}, API = (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && CFG.API_LOCALE) || CFG.API || '', ONLINE = !!API;
 const PER = 10;
-let FREE = 20000, ABO = null;
+let ABO = null, devisSeq = 0;
 const src = p => !p.img ? '' : p.img.startsWith('/api/') ? API + p.img : p.img;
 let cart = store.get('gb_cart', {}), favs = store.get('gb_favs', []);
 let filter = 'Tous', page = 0, showAll = false, timer;
@@ -466,7 +468,7 @@ function notify(msg){ const t = $('#toast'); t.textContent = msg; t.classList.ad
 
 /* ---------- Boutique ---------- */
 function card(p){
-  return `<article class="prod"><button class="heart${favs.includes(p.id) ? ' on' : ''}" data-fav="${p.id}" aria-label="Ajouter aux favoris"><svg class="i"><use href="#heart"/></svg></button><img src="${src(p)}" alt="${esc(p.nom)}"><b>${esc(p.nom)}</b><span class="price"><strong>${fmt(p.prix)}</strong> / ${p.u}</span><button class="add" data-add="${p.id}">Ajouter au panier</button></article>`;
+  return `<article class="prod"><button class="heart${favs.includes(p.id) ? ' on' : ''}" data-fav="${p.id}" aria-label="Ajouter aux favoris"><svg class="i"><use href="#heart"/></svg></button><img src="${src(p)}" alt="${esc(p.nom)}"><b>${esc(p.nom)}</b>${p.boutique ? `<small class="vend">${esc(p.boutique)}</small>` : ''}<span class="price"><strong>${fmt(p.prix)}</strong> / ${p.u}</span><button class="add" data-add="${p.id}">Ajouter au panier</button></article>`;
 }
 function renderShop(){
   const list = P.filter(p => filter === 'Tous' || p.cat === filter);
@@ -485,7 +487,7 @@ function renderCart(){
   $('#count').textContent = n;
   $('#lines').innerHTML = ids.length ? ids.map(i => { const p = byId[i]; return `<div class="line"><img src="${src(p)}" alt=""><div><b>${esc(p.nom)}</b><small>${fmt(p.prix)} / ${p.u}</small><div class="qty"><button data-qty="${i}:-1" aria-label="Moins">−</button><span>${cart[i]}</span><button data-qty="${i}:1" aria-label="Plus">+</button></div></div><div class="lt"><b>${fmt(p.prix * cart[i])}</b><button class="rm" data-qty="${i}:0">Retirer</button></div></div>`; }).join('') : '<p class="empty">Votre panier est vide.</p>';
   $('#total').textContent = fmt(total);
-  $('#ship').textContent = !ids.length ? '' : total >= FREE ? 'Livraison gratuite pour cette commande.' : `Plus que ${fmt(FREE - total)} pour profiter de la livraison gratuite.`;
+  $('#ship').textContent = ids.length ? 'Livraison à partir de 500 FCFA, selon la distance. Paiement à la livraison.' : '';
   store.set('gb_cart', cart);
 }
 function add(id){ cart[id] = (cart[id] || 0) + 1; renderCart(); notify(byId[id].nom + ' ajouté au panier'); }
@@ -496,12 +498,12 @@ function show(sel){ closeAll(); $('#overlay').classList.add('show'); $(sel).clas
 function modal(title, html){ $('#mt').textContent = title; $('#mb').innerHTML = html; show('#modal'); const f = $('#mb input, #mb textarea'); if (f) f.focus(); }
 
 const PAGES = {
-  livraison: ['Expédition & livraison', `<p>Nous livrons vos produits frais directement à votre porte.</p><h4>Frais de livraison</h4><p>La livraison est gratuite dès 20 000 FCFA d'achat. En dessous, les frais dépendent de la distance entre la boutique et votre position.</p><h4>Fraîcheur</h4><p>Les produits sont préparés à la commande et transportés avec soin pour arriver frais chez vous.</p><h4>Suivi</h4><p>Vous pouvez suivre votre commande à tout moment avec votre numéro de commande.</p><button class="link" data-open="suivi">Suivre ma commande</button>`],
+  livraison: ['Expédition & livraison', `<p>Nous livrons vos produits frais directement à votre porte.</p><h4>Frais de livraison</h4><p>Bio d’Ivoire est une plateforme en ligne : les produits viennent de vendeurs de Bouaké. La livraison coûte 500 FCFA jusqu'à 2 km de trajet, puis 100 FCFA par kilomètre en plus. Le trajet compte le passage du livreur chez chaque vendeur, puis jusqu'à chez vous. Le prix exact s'affiche avant de valider.</p><h4>Comment ça marche ?</h4><p>Nous vérifions votre commande, les vendeurs préparent et emballent vos produits, puis un livreur les récupère et vous les apporte. Vous payez en espèces à la livraison.</p><h4>Suivi</h4><p>Vous pouvez suivre votre commande à tout moment avec votre numéro de commande.</p><button class="link" data-open="suivi">Suivre ma commande</button>`],
   retours: ['Retours & remboursements', `<p>Votre satisfaction est notre priorité.</p><h4>Produit abîmé ou non conforme</h4><p>Signalez-le-nous rapidement après la livraison via le formulaire de contact, avec votre numéro de commande.</p><h4>Remboursement</h4><p>Après vérification, le produit concerné est remplacé ou remboursé.</p><button class="link" data-open="contact">Nous contacter</button>`],
   remboursement: ['Politique de remboursement', `<p>Si un produit ne vous convient pas à la livraison, contactez-nous avec votre numéro de commande.</p><p>Après vérification, nous procédons au remplacement ou au remboursement du produit concerné.</p><button class="link" data-open="contact">Nous contacter</button>`],
-  faq: ['Questions fréquentes', `<h4>Vos produits sont-ils vraiment bio ?</h4><p>Oui, nos fruits et légumes sont 100 % bio et cultivés sans produits chimiques.</p><h4>D'où viennent vos produits ?</h4><p>De plus de 25 fermes locales de confiance, cueillis à la main.</p><h4>La livraison est-elle payante ?</h4><p>Elle est gratuite dès 20 000 FCFA d'achat. En dessous, son prix dépend de la distance.</p><h4>Faut-il créer un compte pour commander ?</h4><p>Non. Il suffit d'indiquer votre nom, votre numéro de téléphone et votre position.</p><h4>Comment fonctionne l'abonnement ?</h4><p>Vous enregistrez une fois votre téléphone et la position de votre domicile. Nous vous remettons un QR code personnel : vous le scannez, choisissez vos produits et commandez sans rien remplir.</p><h4>Comment suivre ma commande ?</h4><p>Avec le numéro reçu à la validation de votre commande.</p><h4>Quels moyens de paiement acceptez-vous ?</h4><p>Visa, Mastercard, PayPal et American Express.</p>`],
+  faq: ['Questions fréquentes', `<h4>Vos produits sont-ils vraiment bio ?</h4><p>Oui, nos fruits et légumes sont 100 % bio et cultivés sans produits chimiques.</p><h4>D'où viennent vos produits ?</h4><p>De vendeurs et producteurs de Bouaké inscrits sur la plateforme. Le nom du vendeur est indiqué sous chaque produit.</p><h4>Combien coûte la livraison ?</h4><p>500 FCFA jusqu'à 2 km de trajet, puis 100 FCFA par kilomètre en plus. Le prix exact s'affiche avant de valider.</p><h4>Je suis vendeur, comment vendre sur Bio d’Ivoire ?</h4><p>Inscrivez votre boutique gratuitement dans l'espace vendeur. Après validation, vous ajoutez vos produits et vous êtes prévenu à chaque commande.</p><h4>Faut-il créer un compte pour commander ?</h4><p>Non. Il suffit d'indiquer votre nom, votre numéro de téléphone et votre position.</p><h4>Comment fonctionne l'abonnement ?</h4><p>Vous enregistrez une fois votre téléphone et la position de votre domicile. Nous vous remettons un QR code personnel : vous le scannez, choisissez vos produits et commandez sans rien remplir.</p><h4>Comment suivre ma commande ?</h4><p>Avec le numéro reçu à la validation de votre commande.</p><h4>Comment payer ?</h4><p>En espèces, à la livraison, auprès du livreur.</p>`],
   confidentialite: ['Politique de confidentialité', `<p>Nous respectons votre vie privée.</p><h4>Données collectées</h4><p>Uniquement les informations nécessaires à votre commande : nom, numéro de téléphone, position de livraison et produits commandés.</p><h4>Utilisation</h4><p>Ces données servent uniquement à préparer et à livrer vos commandes.</p><h4>Vos droits</h4><p>Vous pouvez demander la consultation ou la suppression de vos données via le formulaire de contact.</p>`],
-  cgv: ['Conditions générales', `<p>En utilisant ce site, vous acceptez les présentes conditions.</p><h4>Commandes</h4><p>Les produits sont proposés dans la limite des stocks disponibles. Les prix sont indiqués par unité de vente.</p><h4>Livraison</h4><p>La livraison est gratuite dès 20 000 FCFA d'achat.</p><h4>Paiement</h4><p>Le paiement s'effectue par l'un des moyens indiqués en bas de page.</p>`],
+  cgv: ['Conditions générales', `<p>En utilisant ce site, vous acceptez les présentes conditions.</p><h4>Commandes</h4><p>Les produits sont proposés dans la limite des stocks disponibles. Les prix sont indiqués par unité de vente.</p><h4>Plateforme</h4><p>Bio d’Ivoire met en relation des clients et des vendeurs de Bouaké. Chaque commande est vérifiée par Bio d’Ivoire avant d'être transmise aux vendeurs.</p><h4>Livraison</h4><p>À partir de 500 FCFA, selon la distance parcourue par le livreur.</p><h4>Paiement</h4><p>En espèces, à la livraison.</p>`],
   blog: ['Blog', `<h4>5 légumes de saison à cuisiner cette semaine</h4><p>Tomates, carottes, épinards… nos idées simples pour les mettre à l'honneur.</p><h4>Pourquoi choisir le bio ?</h4><p>Meilleur pour vous, votre famille et la nature : on vous explique tout.</p><h4>Bien conserver ses fruits et légumes</h4><p>Nos astuces pour garder toute leur fraîcheur plus longtemps.</p><p class="note">Les articles complets arrivent bientôt.</p>`],
   carrieres: ['Carrières', `<p>Vous partagez notre passion pour une alimentation fraîche, bio et saine ? Rejoignez l'équipe Bio d’Ivoire.</p><p>Aucun poste n'est ouvert pour le moment, mais les candidatures spontanées sont les bienvenues.</p><button class="link" data-open="contact">Envoyer une candidature</button>`],
   social: ['Réseaux sociaux', `<p>Nos pages sur les réseaux sociaux arrivent bientôt.</p><p>En attendant, abonnez-vous à notre lettre d'information en bas de page pour recevoir nos offres et nouveautés.</p>`]
@@ -529,7 +531,7 @@ function account(){
 }
 
 /* ---------- Commande : téléphone, position GPS, livraison selon la distance ---------- */
-const STATUTS = {nouvelle: 'reçue', preparation: 'en préparation', livraison: 'en cours de livraison', livree: 'livrée', annulee: 'annulée'};
+const STATUTS = {nouvelle: 'reçue, en cours de vérification', confirmee: 'confirmée, en préparation chez le vendeur', prete: 'prête, le livreur arrive', en_livraison: 'en cours de livraison', livree: 'livrée', annulee: 'annulée'};
 let pos = null;
 const subtotal = () => Object.keys(cart).reduce((s, i) => s + cart[i] * byId[i].prix, 0);
 function km(a, b){
@@ -537,27 +539,33 @@ function km(a, b){
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(h));
 }
-/* 0 = gratuite ; undefined = position pas encore connue ; null = hors tranches, à confirmer par téléphone */
-function fee(sub, dist){
-  if (sub >= FREE) return 0;
-  if (dist == null) return undefined;
-  const t = (CAT.tarifs || []).find(t => dist <= t.jusqua);
-  return t ? t.prix : null;
+/* Prix de la livraison : calculé par le serveur selon le trajet du livreur (vendeurs puis client) */
+const livTxt = f => f === null ? 'À confirmer par téléphone' : fmt(f);
+function recapHtml(sub, d){
+  const liv = d === undefined ? 'Calculée avec votre position' : d === 'wait' ? 'Calcul…' : d === 'err' ? 'Calcul impossible pour le moment' : livTxt(d.livraison);
+  const km = d && d.distance_km != null ? ` (trajet ≈ ${String(d.distance_km).replace('.', ',')} km)` : '';
+  const f = d && typeof d === 'object' ? d.livraison : undefined;
+  return `<div><span>Sous-total</span><b>${fmt(sub)}</b></div><div><span>Livraison${km}</span><b>${liv}</b></div><div class="big"><span>Total</span><b>${fmt(sub + (f || 0))}${f === null ? ' + livraison' : ''}</b></div>`;
 }
-function recap(){
-  const sub = subtotal(), dist = pos && CAT.boutique ? km(CAT.boutique, pos) : null, f = fee(sub, dist);
-  const liv = f === 0 ? 'Gratuite' : f === undefined ? 'Calculée avec votre position' : f === null ? 'À confirmer par téléphone' : fmt(f);
-  const el = $('#recap');
-  if (el) el.innerHTML = `<div><span>Sous-total</span><b>${fmt(sub)}</b></div><div><span>Livraison${dist != null ? ` (environ ${dist.toFixed(1).replace('.', ',')} km)` : ''}</span><b>${liv}</b></div><div class="big"><span>Total</span><b>${fmt(sub + (f || 0))}${f === null ? ' + livraison' : ''}</b></div>`;
-  return {sub, dist, f};
+async function devis(where){
+  const seq = ++devisSeq, sub = subtotal(), el = $('#recap');
+  if (!el) return;
+  if (!where) { el.innerHTML = recapHtml(sub); return; }
+  el.innerHTML = recapHtml(sub, 'wait');
+  try {
+    const r = await fetch(API + '/api/devis', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({...where, articles: Object.keys(cart).map(i => ({id: i, qte: cart[i]}))})});
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error);
+    if (seq === devisSeq && $('#recap')) $('#recap').innerHTML = recapHtml(sub, d);
+  } catch (e) { if (seq === devisSeq && $('#recap')) $('#recap').innerHTML = recapHtml(sub, 'err'); }
 }
+const recap = () => devis(pos ? {lat: pos.lat, lng: pos.lng} : null);
 function express(){
-  const sub = subtotal(), f = fee(sub, ABO.distance_km);
-  const liv = f === 0 ? 'Gratuite' : f === null ? 'À confirmer par téléphone' : fmt(f);
   modal('Commander', `<div class="box"><b>Livraison chez vous</b><br>${esc(ABO.nom)}${ABO.repere ? ' · ' + esc(ABO.repere) : ''}<br>Nous vous appelons au numéro enregistré (…${esc(ABO.telephone_fin)}).</div>
-    <div class="recap"><div><span>Sous-total</span><b>${fmt(sub)}</b></div><div><span>Livraison (environ ${String(ABO.distance_km).replace('.', ',')} km)</span><b>${liv}</b></div><div class="big"><span>Total</span><b>${fmt(sub + (f || 0))}${f === null ? ' + livraison' : ''}</b></div></div>
+    <div class="recap" id="recap"></div>
     <button class="btn full" id="send-express">Commander maintenant <svg class="i"><use href="#arrow"/></svg></button>
     <p class="note">Paiement à la livraison. <button class="link" data-act="ailleurs">Livrer à une autre adresse</button></p>`);
+  devis({abonne: ABO.code});
 }
 async function placeExpress(){
   const ids = Object.keys(cart), btn = $('#send-express');
@@ -570,8 +578,8 @@ function done(r, nom, tel, ids){
   mine.unshift({n: r.ref, date: new Date().toLocaleDateString('fr-FR'), total: r.total, items: ids.reduce((s, i) => s + cart[i], 0)});
   store.set('gb_orders', mine);
   cart = {}; renderCart();
-  const f = r.livraison, liv = f === 0 ? 'gratuite' : f === null ? 'à confirmer par téléphone' : fmt(f);
-  modal('Commande envoyée', `<div class="box"><b>Merci ${esc(nom)} !</b><br>Numéro de commande : <b>${esc(r.ref)}</b><br>Total : <b>${fmt(r.total)}</b>${f === null ? ' + livraison' : ''} · livraison ${liv}</div><p>Notre équipe prépare votre commande et vous contacte au ${esc(tel)} pour la livraison.</p><p>Conservez ce numéro pour suivre votre commande.</p><button class="link" data-open="suivi">Suivre ma commande</button>`);
+  const f = r.livraison, liv = f === null ? 'à confirmer par téléphone' : fmt(f);
+  modal('Commande envoyée', `<div class="box"><b>Merci ${esc(nom)} !</b><br>Numéro de commande : <b>${esc(r.ref)}</b><br>Total : <b>${fmt(r.total)}</b>${f === null ? ' + livraison' : ''} · livraison ${liv}</div><p>Nous vérifions votre commande, les vendeurs préparent vos produits et le livreur vous appelle au ${esc(tel)}.</p><p>Conservez ce numéro pour suivre votre commande.</p><button class="link" data-open="suivi">Suivre ma commande</button>`);
 }
 function abonnement(){
   const last = store.get('bio_client', {});
@@ -713,7 +721,7 @@ addEventListener('scroll', spy, {passive: true});
 
 spy();
 const setProduits = list => {
-  P = list.map(p => ({id: p.id, nom: p.nom, prix: p.prix, u: p.unite, cat: p.cat, img: p.img}));
+  P = list.map(p => ({id: p.id, nom: p.nom, prix: p.prix, u: p.unite, cat: p.cat, img: p.img, boutique: p.boutique}));
   byId = Object.fromEntries(P.map(p => [p.id, p]));
   const present = [...new Set(P.map(p => p.cat))];
   CATS = ['Tous', ...(CAT.categories || []).filter(c => present.includes(c)), ...present.filter(c => !(CAT.categories || []).includes(c))];
@@ -722,10 +730,10 @@ const setProduits = list => {
   renderShop(); renderCart();
 };
 Promise.all([
-  fetch('reglages.json?v=3').then(r => r.json()),
+  fetch('reglages.json?v=4').then(r => r.json()),
   fetch(API + '/api/produits').then(r => { if (!r.ok) throw new Error(); return r.json(); }).then(l => { store.set('bio_produits', l); return l; }).catch(() => store.get('bio_produits', null))
 ]).then(([reg, list]) => {
-  CAT = reg; FREE = reg.livraison_gratuite;
+  CAT = reg;
   if (!list) throw new Error();
   setProduits(list);
 }).catch(() => { $('#grid').innerHTML = '<p class="none">Impossible de charger les produits. Vérifiez votre connexion puis rechargez la page.</p>'; });

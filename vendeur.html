@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Espace vendeur — Bio d’Ivoire</title>
+<meta name="description" content="Vendez vos produits frais sur Bio d’Ivoire, la plateforme en ligne de Bouaké.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="espace.css?v=1">
+</head>
+<body>
+<div class="alert" id="alert"><div class="wrap" id="alert-txt"></div></div>
+<header><div class="wrap">
+  <div class="brand"><em>Bio</em> d’Ivoire<small>Espace vendeur<span id="who"></span></small></div>
+  <div class="hb" id="hb" hidden>
+    <button class="btn y" id="notif">Activer les notifications</button>
+    <a class="btn ghost" href="index.html">Voir le site</a>
+    <button class="btn ghost" id="logout">Se déconnecter</button>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <!-- Connexion / inscription -->
+  <section class="login" id="auth" hidden>
+    <div class="tabs" id="authtabs"><button class="tab on" data-auth="login">Se connecter</button><button class="tab" data-auth="signup">Inscrire ma boutique</button></div>
+    <div id="a-login">
+      <h2>Connexion vendeur</h2>
+      <p>Connectez-vous pour gérer vos produits et préparer vos commandes.</p>
+      <form id="f-login" class="fm">
+        <label for="le">E-mail</label><input id="le" type="email" required autocomplete="username">
+        <label for="lw">Mot de passe</label><input id="lw" type="password" required minlength="8" autocomplete="current-password">
+        <button class="btn">Se connecter</button>
+      </form>
+      <p class="hint" style="margin-top:12px">Mot de passe oublié ? Demandez un lien à l'administrateur de Bio d’Ivoire.</p>
+    </div>
+    <div id="a-signup" hidden>
+      <h2>Vendre sur Bio d’Ivoire</h2>
+      <p>Inscription gratuite. Vos produits sont visibles par tous les clients de Bouaké ; nous nous occupons de la commande et de la livraison. Paiement en espèces à la livraison.</p>
+      <form id="f-signup" class="fm">
+        <label for="sb">Nom de la boutique</label><input id="sb" required maxlength="80" placeholder="Ex. : Jardin de Mariam">
+        <label for="sn">Votre nom</label><input id="sn" required maxlength="80" autocomplete="name">
+        <label for="st">Téléphone (WhatsApp de préférence)</label><input id="st" type="tel" required pattern="[0-9+ .\-]{8,20}" placeholder="07 00 00 00 00">
+        <label>Lieu où le livreur récupère vos produits</label>
+        <button type="button" class="btn lk" id="sgps">Utiliser ma position GPS (je suis sur place)</button>
+        <p class="msg" id="sg"></p>
+        <label for="sr">Repère (facultatif)</label><input id="sr" maxlength="300" placeholder="Marché, quartier, rue, couleur du portail…">
+        <label for="se">E-mail (pour vous connecter)</label><input id="se" type="email" required autocomplete="username">
+        <label for="sw">Mot de passe (8 caractères minimum)</label><input id="sw" type="password" required minlength="8" autocomplete="new-password">
+        <label for="sw2">Confirmer le mot de passe</label><input id="sw2" type="password" required minlength="8" autocomplete="new-password">
+        <button class="btn">Inscrire ma boutique</button>
+      </form>
+    </div>
+    <div id="a-invite" hidden>
+      <h2>Choisir un nouveau mot de passe</h2>
+      <form id="f-invite" class="fm">
+        <label for="iw">Nouveau mot de passe (8 caractères minimum)</label><input id="iw" type="password" required minlength="8" autocomplete="new-password">
+        <label for="iw2">Confirmer le mot de passe</label><input id="iw2" type="password" required minlength="8" autocomplete="new-password">
+        <button class="btn">Enregistrer</button>
+      </form>
+    </div>
+    <p class="msg" id="lm"></p>
+  </section>
+
+  <!-- Boutique en attente ou suspendue -->
+  <section class="pend" id="pend" hidden>
+    <h2 id="pend-t">Boutique en attente de validation</h2>
+    <p id="pend-p">Merci pour votre inscription ! L'administrateur de Bio d’Ivoire va vérifier votre boutique et vous appeler. Vous pourrez ensuite ajouter vos produits.</p>
+    <div class="acts" style="justify-content:center"><button class="btn" id="precheck">Vérifier à nouveau</button><button class="btn lk" data-view="boutique">Modifier mes informations</button></div>
+  </section>
+
+  <section id="board" hidden>
+    <nav class="views">
+      <button data-view="commandes" class="on">Commandes à préparer <span class="bdg" id="bdg-cmd" hidden>0</span></button>
+      <button data-view="produits">Mes produits</button>
+      <button data-view="boutique">Ma boutique</button>
+    </nav>
+    <div class="fwrap" id="fwrap" hidden><div class="fh"><h2 id="ft"></h2><button class="x" id="fclose" aria-label="Fermer">×</button></div><div id="fb"></div></div>
+
+    <div id="v-commandes">
+      <p class="hint" style="margin:14px 0">Les commandes apparaissent ici quand l'administrateur les a confirmées. Préparez et emballez vos produits, puis touchez « C'est prêt » : le livreur passe les récupérer.</p>
+      <div class="tabs" id="ctabs"></div>
+      <div class="orders" id="orders"><p class="empty">Chargement…</p></div>
+    </div>
+    <div id="v-produits" hidden>
+      <div class="bar"><button class="btn y" id="padd">+ Ajouter un produit</button><input id="pq" type="search" placeholder="Rechercher un de mes produits…"><small id="pcount"></small></div>
+      <div class="plist" id="plist"><p class="empty">Chargement…</p></div>
+    </div>
+    <div id="v-boutique" hidden></div>
+  </section>
+</main>
+
+<script src="config.js?v=3"></script>
+<script src="espace.js?v=1"></script>
+<script>
+Espace.init('vendeur');
+let me = null, view = 'commandes', commandes = [], ctab = 'a_preparer', produits = [], editing = null, photo = null, signPos = null, profPos = null, known = null, timer = null, invite = '';
+const ST = {confirmee: 'Confirmée', prete: 'Prête', en_livraison: 'En livraison', livree: 'Livrée', annulee: 'Annulée'};
+
+function say(t, cls){ const m = $('#lm'); m.innerHTML = t; m.className = 'msg ' + (cls || ''); }
+function screen(s){ $('#auth').hidden = s !== 'auth'; $('#pend').hidden = s !== 'pend'; $('#board').hidden = s !== 'board'; $('#hb').hidden = s === 'auth'; }
+function authTab(t){
+  document.querySelectorAll('[data-auth]').forEach(b => b.classList.toggle('on', b.dataset.auth === t));
+  $('#a-login').hidden = t !== 'login'; $('#a-signup').hidden = t !== 'signup'; $('#a-invite').hidden = t !== 'invite';
+  $('#authtabs').hidden = t === 'invite'; say('');
+}
+Espace.onLogout = msg => { clearInterval(timer); screen('auth'); authTab('login'); say(esc(msg), 'err'); };
+
+async function enter(){
+  try { me = await Espace.api('/api/me'); } catch (e) { if (e.message !== '401') { screen('auth'); say(esc(Espace.errText(e)), 'err'); } return; }
+  if (me.role !== 'vendeur') { Espace.forget(); screen('auth'); return say('Ce compte n\'est pas un compte vendeur.', 'err'); }
+  const v = me.vendeur;
+  $('#who').textContent = ' — ' + v.boutique;
+  Alerte.button();
+  if (v.statut !== 'actif') {
+    screen('pend');
+    $("#pend-t").textContent = v.statut === 'suspendu' ? 'Boutique suspendue' : 'Boutique en attente de validation';
+    $("#pend-p").textContent = v.statut === 'suspendu' ? 'Votre boutique n\'est plus visible sur le site. Contactez l\'administrateur de Bio d’Ivoire.' : 'Merci pour votre inscription ! L\'administrateur de Bio d’Ivoire va vérifier votre boutique et vous appeler. Vous pourrez ensuite ajouter vos produits.';
+    return;
+  }
+  screen('board'); setView(view);
+  loadCmd(); clearInterval(timer); timer = setInterval(loadCmd, 30000);
+}
+
+/* ---------- Commandes ---------- */
+async function loadCmd(){
+  try {
+    const d = await Espace.api('/api/vendeur/commandes');
+    const fresh = known ? d.commandes.filter(o => !known.has(o.id) && o.part_statut === 'a_preparer') : [];
+    known = new Set(d.commandes.map(o => o.id));
+    commandes = d.commandes; renderCmd();
+    fresh.forEach(o => Alerte.show('Nouvelle commande à préparer', `${o.ref} — ${fmt(o.montant)}`, o.ref));
+  } catch (e) {}
+}
+function renderCmd(){
+  const todo = commandes.filter(o => o.part_statut === 'a_preparer' && ['confirmee', 'prete'].includes(o.statut));
+  $('#bdg-cmd').textContent = todo.length; $('#bdg-cmd').hidden = !todo.length;
+  const T = [['a_preparer', `À préparer (${todo.length})`], ['pret', 'Prêtes / parties'], ['toutes', 'Toutes']];
+  $('#ctabs').innerHTML = T.map(([k, l]) => `<button class="tab${k === ctab ? ' on' : ''}" data-ctab="${k}">${l}</button>`).join('');
+  const list = ctab === 'toutes' ? commandes : ctab === 'a_preparer' ? todo : commandes.filter(o => !todo.includes(o));
+  $('#orders').innerHTML = list.map(o => {
+    const canEdit = ['confirmee', 'prete'].includes(o.statut);
+    return `<article class="order ${o.part_statut === 'pret' ? 'livree' : 'nouvelle'}">
+      <div class="oh"><h3>${esc(o.ref)}<small>${dateFr(o.created_at)}</small></h3><span class="pill">${o.statut === 'annulee' ? 'Annulée' : o.part_statut === 'pret' ? (o.statut === 'livree' ? 'Livrée' : o.statut === 'en_livraison' ? 'Récupérée' : 'Prête') : 'À préparer'}</span></div>
+      <div class="blk" style="margin-top:10px"><h4>Produits à préparer</h4><ul class="items">${o.articles.map(a => `<li><span>${esc(a.qte)} × ${esc(a.nom)} <small>(${esc(a.unite)})</small></span><b>${fmt(a.qte * a.prix)}</b></li>`).join('')}</ul>
+      <div class="sum"><div class="t"><span>Votre part</span><span>${fmt(o.montant)}</span></div></div></div>
+      ${o.livreur_nom ? `<p class="hint" style="margin-top:8px">Livreur : <b>${esc(o.livreur_nom)}</b> · <a href="${telHref(o.livreur_tel)}">${esc(o.livreur_tel)}</a></p>` : ''}
+      <div class="acts">${canEdit ? (o.part_statut === 'pret' ? `<button class="btn lk" data-pret="${o.id}:0">Finalement, pas encore prêt</button>` : `<button class="btn" data-pret="${o.id}:1">C'est prêt, le livreur peut passer</button>`) : ''}
+      ${o.livreur_tel ? `<a class="btn lk" href="${wa(o.livreur_tel)}" target="_blank" rel="noopener">WhatsApp livreur</a>` : ''}</div>
+    </article>`;
+  }).join('') || '<p class="empty">Aucune commande dans cette liste.</p>';
+}
+async function setPret(id, pret){
+  try { await Espace.api(`/api/vendeur/commandes/${id}/pret`, {method: 'POST', body: JSON.stringify({pret})}); await loadCmd(); }
+  catch (e) { if (e.message !== '401') alert(Espace.errText(e)); }
+}
+
+/* ---------- Produits ---------- */
+function openForm(title, html){ $('#ft').textContent = title; $('#fb').innerHTML = html; $('#fwrap').hidden = false; $('#fwrap').scrollIntoView({behavior: 'smooth', block: 'start'}); }
+function closeForm(){ $('#fwrap').hidden = true; $('#fb').innerHTML = ''; editing = null; photo = null; }
+async function loadProd(){
+  try { produits = await Espace.api('/api/vendeur/produits'); renderProd(); } catch (e) { if (e.message !== '401') $('#plist').innerHTML = `<p class="empty">${esc(Espace.errText(e))}</p>`; }
+}
+function renderProd(){
+  const q = ($('#pq').value || '').toLowerCase();
+  const list = produits.filter(p => !q || (p.nom + ' ' + p.cat).toLowerCase().includes(q));
+  const on = produits.filter(p => p.actif).length;
+  $('#pcount').textContent = `${on} en vente · ${produits.length - on} retiré(s)`;
+  $('#plist').innerHTML = list.map(p => `<div class="pc${p.actif ? '' : ' off'}"><img src="${esc(imgUrl(p))}" alt="" loading="lazy">
+    <div class="pi"><b>${esc(p.nom)}</b><span>${fmt(p.prix)} / ${esc(p.unite)}</span><small>${esc(p.cat)}${p.actif ? '' : ' · <em>retiré de la vente</em>'}</small></div>
+    <div class="pa"><button class="btn lk" data-pedit="${esc(p.id)}">Modifier</button>
+    ${p.actif ? `<button class="btn lk" data-ptog="${esc(p.id)}">Retirer</button>` : `<button class="btn" data-ptog="${esc(p.id)}">Remettre en vente</button><button class="btn cancel" data-pdel="${esc(p.id)}">Supprimer</button>`}</div></div>`).join('')
+    || '<p class="empty">Vous n\'avez pas encore de produit. Touchez « + Ajouter un produit ».</p>';
+}
+const CATS = ['Légumes', 'Fruits', 'Herbes & verdures', 'Laitiers & œufs', 'Noix & graines', 'Viandes & poissons', 'Épicerie'];
+function prodForm(p){
+  editing = p || null; photo = null;
+  openForm(p ? 'Modifier ' + p.nom : 'Ajouter un produit', `<form id="f-prod" class="fm">
+    <div class="ph"><img id="pimg" src="${p ? esc(imgUrl(p)) : ''}" alt=""${p ? '' : ' hidden'}><label class="btn lk" for="pfile">${p ? 'Changer la photo' : 'Prendre / choisir une photo'}</label><input id="pfile" type="file" accept="image/*" hidden></div>
+    <label for="pn">Nom du produit</label><input id="pn" required maxlength="80" value="${p ? esc(p.nom) : ''}" placeholder="Ex. : Tomates fraîches">
+    <div class="two"><div><label for="pp">Prix (FCFA)</label><input id="pp" type="number" min="1" step="1" required value="${p ? p.prix : ''}"></div>
+    <div><label for="pu">Par (unité)</label><input id="pu" required maxlength="30" list="units" value="${p ? esc(p.unite) : ''}" placeholder="kg, pièce, tas…"></div></div>
+    <datalist id="units">${['kg', 'pièce', 'tas', 'botte', 'litre', 'pot', 'boîte', 'sac', '250 g', '500 g'].map(u => `<option value="${u}">`).join('')}</datalist>
+    <label for="pc">Catégorie</label><input id="pc" required maxlength="40" list="cats" value="${p ? esc(p.cat) : ''}" placeholder="Choisir ou écrire">
+    <datalist id="cats">${CATS.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
+    <label class="chk"><input type="checkbox" id="pa" ${!p || p.actif ? 'checked' : ''}> En vente sur le site</label>
+    <button class="btn" id="psave">${p ? 'Enregistrer' : 'Ajouter le produit'}</button><p class="msg" id="pm"></p></form>`);
+}
+async function saveProd(){
+  const m = $('#pm');
+  if (!editing && !photo) { m.textContent = 'Ajoutez une photo du produit.'; m.className = 'msg err'; return; }
+  const body = {id: editing ? editing.id : undefined, nom: $('#pn').value, prix: +$('#pp').value, unite: $('#pu').value, cat: $('#pc').value, actif: $('#pa').checked, photo: photo || undefined};
+  $('#psave').disabled = true; m.textContent = 'Enregistrement…'; m.className = 'msg';
+  try { await Espace.api('/api/vendeur/produits', {method: 'POST', body: JSON.stringify(body)}); closeForm(); loadProd(); }
+  catch (e) { if (e.message !== '401') { m.textContent = Espace.errText(e); m.className = 'msg err'; } }
+  finally { const b = $('#psave'); if (b) b.disabled = false; }
+}
+async function toggleProd(id){
+  const p = produits.find(x => x.id === id);
+  try { await Espace.api('/api/vendeur/produits', {method: 'POST', body: JSON.stringify({id, nom: p.nom, prix: p.prix, unite: p.unite, cat: p.cat, actif: !p.actif})}); loadProd(); }
+  catch (e) { if (e.message !== '401') alert(Espace.errText(e)); }
+}
+async function delProd(id){
+  const p = produits.find(x => x.id === id);
+  if (!confirm(`Supprimer définitivement « ${p.nom} » ?`)) return;
+  try { await Espace.api(`/api/vendeur/produits/${encodeURIComponent(id)}/supprimer`, {method: 'POST'}); loadProd(); }
+  catch (e) { if (e.message !== '401') alert(Espace.errText(e)); }
+}
+
+/* ---------- Ma boutique ---------- */
+function renderBoutique(){
+  const v = me.vendeur; profPos = null;
+  $('#v-boutique').innerHTML = `<div class="fwrap"><form id="f-prof" class="fm"><h2>Ma boutique</h2>
+    <label for="bb">Nom de la boutique</label><input id="bb" required maxlength="80" value="${esc(v.boutique)}">
+    <label for="bn">Votre nom</label><input id="bn" required maxlength="80" value="${esc(v.nom)}">
+    <label for="bt">Téléphone</label><input id="bt" type="tel" required pattern="[0-9+ .\\-]{8,20}" value="${esc(v.telephone)}">
+    <label>Lieu de retrait des produits</label>
+    <p class="hint">Actuellement : <a href="${mapUrl(v.lat, v.lng)}" target="_blank" rel="noopener">voir sur la carte</a></p>
+    <button type="button" class="btn lk" id="bgps">Mettre à jour avec ma position actuelle</button><p class="msg" id="bg"></p>
+    <label for="br">Repère</label><input id="br" maxlength="300" value="${esc(v.repere || '')}">
+    <button class="btn" id="bsave">Enregistrer</button><p class="msg" id="bm"></p>
+    <p class="hint" style="margin-top:14px">Connecté avec ${esc(me.email)}.</p></form></div>`;
+}
+async function saveBoutique(){
+  const v = me.vendeur, m = $('#bm'), p = profPos || {lat: v.lat, lng: v.lng, precision_m: v.precision_m};
+  try {
+    const r = await Espace.api('/api/vendeur/profil', {method: 'POST', body: JSON.stringify({boutique: $('#bb').value, nom: $('#bn').value, telephone: $('#bt').value, repere: $('#br').value, ...p})});
+    me.vendeur = r; $('#who').textContent = ' — ' + r.boutique; renderBoutique(); $('#bm').textContent = 'Enregistré ✓'; $('#bm').className = 'msg ok';
+  } catch (e) { if (e.message !== '401') { m.textContent = Espace.errText(e); m.className = 'msg err'; } }
+}
+
+function setView(v){
+  view = v; closeForm();
+  if (!$('#pend').hidden && v === 'boutique') screen('board');
+  document.querySelectorAll('.views [data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === v));
+  ['commandes', 'produits', 'boutique'].forEach(k => $('#v-' + k).hidden = k !== v);
+  if (v === 'produits') loadProd();
+  if (v === 'boutique') renderBoutique();
+  if (v === 'commandes') renderCmd();
+}
+
+/* ---------- Événements ---------- */
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-auth],[data-view],[data-ctab],[data-pret],[data-pedit],[data-ptog],[data-pdel],#padd,#fclose,#logout,#sgps,#bgps,#precheck');
+  if (!t) return;
+  const d = t.dataset;
+  if (d.auth) authTab(d.auth);
+  else if (d.view) setView(d.view);
+  else if (d.ctab) { ctab = d.ctab; renderCmd(); }
+  else if (d.pret) { const [id, p] = d.pret.split(':'); setPret(id, p === '1'); }
+  else if (d.pedit) prodForm(produits.find(p => p.id === d.pedit));
+  else if (d.ptog) toggleProd(d.ptog);
+  else if (d.pdel) delProd(d.pdel);
+  else if (t.id === 'padd') prodForm();
+  else if (t.id === 'fclose') closeForm();
+  else if (t.id === 'logout') Espace.logout();
+  else if (t.id === 'sgps') gps($('#sg'), p => signPos = p);
+  else if (t.id === 'bgps') gps($('#bg'), p => profPos = p);
+  else if (t.id === 'precheck') enter();
+});
+document.addEventListener('change', async e => {
+  if (e.target.id !== 'pfile' || !e.target.files[0]) return;
+  try { photo = await reduirePhoto(e.target.files[0]); const i = $('#pimg'); i.src = photo; i.hidden = false; }
+  catch (err) { $('#pm').textContent = err.message; $('#pm').className = 'msg err'; }
+});
+document.addEventListener('input', e => { if (e.target.id === 'pq') renderProd(); });
+document.addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target, btn = f.querySelector('button:not([type=button])');
+  if (f.id === 'f-prod') return saveProd();
+  if (f.id === 'f-prof') return saveBoutique();
+  try {
+    if (btn) btn.disabled = true;
+    say('Un instant…');
+    let d;
+    if (f.id === 'f-login') d = await Espace.api('/api/login', {method: 'POST', body: JSON.stringify({email: $('#le').value, password: $('#lw').value, role: 'vendeur'})});
+    else if (f.id === 'f-signup') {
+      if ($('#sw').value !== $('#sw2').value) throw new Error('Les deux mots de passe ne sont pas identiques.');
+      if (!signPos) throw new Error('Touchez « Utiliser ma position GPS » depuis votre lieu de vente.');
+      d = await Espace.api('/api/vendeurs/inscription', {method: 'POST', body: JSON.stringify({boutique: $('#sb').value, nom: $('#sn').value, telephone: $('#st').value, repere: $('#sr').value, email: $('#se').value, password: $('#sw').value, ...signPos})});
+    } else if (f.id === 'f-invite') {
+      if ($('#iw').value !== $('#iw2').value) throw new Error('Les deux mots de passe ne sont pas identiques.');
+      d = await Espace.api('/api/invitation', {method: 'POST', body: JSON.stringify({code: invite, password: $('#iw').value})});
+      history.replaceState(null, '', location.pathname);
+    }
+    Espace.save(d.token); f.reset(); say(''); enter();
+  } catch (err) { if (err.message !== '401') say(esc(Espace.errText(err)), 'err'); }
+  finally { if (btn) btn.disabled = false; }
+});
+
+(function init(){
+  const m = /invitation=([A-Za-z0-9]+)/.exec(location.hash);
+  if (m) { invite = m[1]; screen('auth'); return authTab('invite'); }
+  if (/inscription/.test(location.hash)) { screen('auth'); return authTab('signup'); }
+  if (!Espace.token) { screen('auth'); return authTab('login'); }
+  enter();
+})();
+</script>
+</body>
+</html>

@@ -97,6 +97,14 @@ code{background:#e7e1d5;padding:2px 6px;border-radius:5px;font-size:12px;word-br
 .qrin .lk{background:#e7e1d5;color:var(--ink)}
 @media print{body *{visibility:hidden}#qrimg,#qrimg *{visibility:visible}#qrimg{position:fixed;left:0;top:0;width:9cm!important;max-width:none!important;margin:0}}
 @media(max-width:700px){.fm .two{grid-template-columns:1fr}}
+.parts{list-style:none;font-size:13.5px}
+.parts>li{padding:8px 10px;border-radius:10px;background:#efe9dc;margin-top:6px}
+.parts>li.pret{background:#dcefc4}
+.parts .items{margin-top:4px}.parts .acts{margin-top:6px}
+.lsel{font:inherit;font-size:13.5px;padding:7px 10px;border-radius:8px;border:1.5px solid #cfc8b8;max-width:100%}
+.order.confirmee{border-left-color:#2f7fd1}.order.prete{border-left-color:#e08a00}.order.en_livraison{border-left-color:#8a4fd1}
+.confirmee .pill{background:#cfe3f8}.prete .pill{background:#ffe0a8}.en_livraison .pill{background:#e3d4f7}
+.fm #lienurl{margin:10px 0}
 [hidden]{display:none!important}
 @media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}}
 </style>
@@ -134,6 +142,8 @@ code{background:#e7e1d5;padding:2px 6px;border-radius:5px;font-size:12px;word-br
     <nav class="views">
       <button data-view="commandes" class="on">Commandes</button>
       <button data-view="produits">Produits</button>
+      <button data-view="vendeurs">Vendeurs <span class="bdg" id="badge-vend" hidden>0</span></button>
+      <button data-view="livreurs">Livreurs</button>
       <button data-view="abonnes">Abonnés <span class="bdg" id="badge-abo" hidden>0</span></button>
     </nav>
     <div class="fwrap" id="fwrap" hidden><div class="fh"><h2 id="ft"></h2><button class="x" id="fclose" aria-label="Fermer">×</button></div><div id="fb"></div></div>
@@ -143,8 +153,16 @@ code{background:#e7e1d5;padding:2px 6px;border-radius:5px;font-size:12px;word-br
       <div class="orders" id="orders"></div>
     </div>
     <div id="v-produits" hidden>
-      <div class="bar"><button class="btn y" id="padd">+ Ajouter un produit</button><input id="pq" type="search" placeholder="Rechercher un produit…"><small id="pcount"></small></div>
+      <div class="bar"><button class="btn y" id="padd">+ Ajouter un produit</button><input id="pq" type="search" placeholder="Rechercher un produit…"><select id="pv" class="lsel"></select><small id="pcount"></small></div>
       <div class="plist" id="plist"><p class="empty">Chargement…</p></div>
+    </div>
+    <div id="v-vendeurs" hidden>
+      <div class="bar"><small id="vcount"></small></div>
+      <div class="orders" id="vlist"><p class="empty">Chargement…</p></div>
+    </div>
+    <div id="v-livreurs" hidden>
+      <div class="bar"><button class="btn y" id="ladd">+ Ajouter un livreur</button><small id="lcount"></small></div>
+      <div class="orders" id="llist"><p class="empty">Chargement…</p></div>
     </div>
     <div id="v-abonnes" hidden>
       <div class="bar"><button class="btn y" id="aadd">+ Ajouter un abonné</button><input id="aq" type="search" placeholder="Rechercher un abonné…"><small id="acount"></small></div>
@@ -159,15 +177,15 @@ code{background:#e7e1d5;padding:2px 6px;border-radius:5px;font-size:12px;word-br
   </div></div>
 </main>
 
-<script src="config.js?v=2"></script>
+<script src="config.js?v=3"></script>
 <script>
 const $ = s => document.querySelector(s);
 const CFG = window.BIO_CONFIG || {}, API = (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && CFG.API_LOCALE) || CFG.API || '';
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => Math.round(n).toLocaleString('fr-FR').replace(/\s/g, ' ') + ' FCFA';
-const LABEL = {nouvelle: 'Nouvelle', preparation: 'En préparation', livraison: 'En livraison', livree: 'Livrée', annulee: 'Annulée'};
-const NEXT = {nouvelle: ['preparation', 'Commencer la préparation'], preparation: ['livraison', 'Partir en livraison'], livraison: ['livree', 'Marquer comme livrée']};
-const TABS = [['toutes', 'Toutes'], ['nouvelle', 'Nouvelles'], ['encours', 'En cours'], ['livree', 'Livrées'], ['annulee', 'Annulées']];
+const LABEL = {nouvelle: 'À confirmer', confirmee: 'Chez les vendeurs', prete: 'Prête à récupérer', en_livraison: 'En livraison', livree: 'Livrée', annulee: 'Annulée'};
+const ENCOURS = ['confirmee', 'prete', 'en_livraison'];
+const TABS = [['toutes', 'Toutes'], ['nouvelle', 'À confirmer'], ['encours', 'En cours'], ['livree', 'Livrées'], ['annulee', 'Annulées']];
 const POLL = 10000;
 let orders = [], tab = 'toutes', unread = 0, since = null, timer = null, busy = false, mode = 'login', invite = '';
 let token = localStorage.getItem('bio_admin_token') || '';
@@ -184,29 +202,45 @@ async function api(path, opts = {}){
 /* ---------- Affichage ---------- */
 function wa(tel){ let d = tel.replace(/\D/g, ''); if (d.length === 10) d = '225' + d; return 'https://wa.me/' + d; }
 function card(o){
-  const d = new Date(o.created_at), nx = NEXT[o.statut];
-  const items = (o.articles || []).map(a => `<li><span>${esc(a.qte)} × ${esc(a.nom)} <small>(${esc(a.unite)})</small></span><b>${fmt(a.qte * a.prix)}</b></li>`).join('');
+  const d = new Date(o.created_at);
   const liv = o.livraison === 0 ? 'Gratuite' : o.livraison == null ? 'À confirmer avec le client' : fmt(o.livraison);
   const map = `https://www.google.com/maps?q=${o.lat},${o.lng}`, dir = `https://www.google.com/maps/dir/?api=1&destination=${o.lat},${o.lng}`;
   const tel = esc(o.telephone.replace(/[^0-9+]/g, ''));
+  const multi = o.parts.length > 1 || (o.parts[0] && o.parts[0].vendeur_id);
+  if (!o.parts.length) o.parts = [{vendeur_id: 0, boutique: 'Bio d’Ivoire (plateforme)', montant: o.sous_total, statut: 'a_preparer'}];
+  const parts = o.parts.map(p => {
+    const its = o.articles.filter(a => (a.vendeur_id || 0) === p.vendeur_id);
+    const msg = `Bonjour ${p.nom || ''}, nouvelle commande Bio d’Ivoire ${o.ref} à préparer : ${its.map(a => a.qte + ' × ' + a.nom + ' (' + a.unite + ')').join(', ')}. Votre part : ${fmt(p.montant)}. Merci d'emballer et d'indiquer « prêt » dans votre espace vendeur : ${SITE}vendeur.html`;
+    return `<li class="${p.statut === 'pret' ? 'pret' : ''}"><b>${esc(p.boutique)}</b> — ${p.statut === 'pret' ? '✓ prêt' : (o.statut === 'nouvelle' ? 'pas encore prévenu' : 'en préparation')} · ${fmt(p.montant)}
+      <ul class="items">${its.map(a => `<li><span>${esc(a.qte)} × ${esc(a.nom)} <small>(${esc(a.unite)})</small></span><b>${fmt(a.qte * a.prix)}</b></li>`).join('')}</ul>
+      ${p.vendeur_id && p.telephone ? `<div class="acts"><a class="btn lk" href="${wa(p.telephone)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">WhatsApp vendeur</a><a class="btn lk" href="tel:${esc(p.telephone.replace(/[^0-9+]/g, ''))}">Appeler</a>${ENCOURS.slice(0, 2).includes(o.statut) ? `<button class="btn lk" data-part="${o.id}:${p.vendeur_id}:${p.statut === 'pret' ? 'a_preparer' : 'pret'}">${p.statut === 'pret' ? 'Pas prêt' : 'Marquer prêt'}</button>` : ''}</div>` : (ENCOURS.slice(0, 2).includes(o.statut) ? `<div class="acts"><button class="btn lk" data-part="${o.id}:${p.vendeur_id}:${p.statut === 'pret' ? 'a_preparer' : 'pret'}">${p.statut === 'pret' ? 'Pas prêt' : 'Marquer prêt'}</button></div>` : '')}</li>`;
+  }).join('');
+  const livOpts = livreurs.filter(l => l.statut === 'actif' || l.id === o.livreur_id).map(l => `<option value="${l.id}"${l.id === o.livreur_id ? ' selected' : ''}>${esc(l.nom)}</option>`).join('');
+  const lv = o.livreur;
+  const livMsg = lv ? `Bonjour ${lv.nom}, course Bio d’Ivoire ${o.ref} : ${o.parts.length} retrait(s), livraison à ${o.client_nom}. Détails dans votre espace livreur : ${SITE}livreur.html` : '';
   return `<article class="order ${esc(o.statut)}" data-ref="${esc(o.ref)}">
     <div class="oh"><h3>${esc(o.ref)}<small>${d.toLocaleDateString('fr-FR')} à ${d.toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'})}</small></h3><span class="pill">${LABEL[o.statut] || esc(o.statut)}</span></div>
     <div class="grid">
       <div>
-        <div class="blk"><h4>Client</h4><p><b>${esc(o.client_nom)}</b><br><a href="tel:${tel}">${esc(o.telephone)}</a></p></div>
-        <div class="blk" style="margin-top:10px"><h4>Position de livraison</h4><p>${o.distance_km != null ? 'À environ ' + String(o.distance_km).replace('.', ',') + ' km de la boutique' : 'Distance inconnue'}${o.precision_m != null ? ' · précision ± ' + esc(o.precision_m) + ' m' : ''}<br><small>${esc(o.lat)}, ${esc(o.lng)}</small>${o.repere ? '<br>Repère : ' + esc(o.repere) : ''}</p></div>
+        <div class="blk"><h4>Client</h4><p><b>${esc(o.client_nom)}</b>${o.abonne_id ? ' <small>(abonné)</small>' : ''}<br><a href="tel:${tel}">${esc(o.telephone)}</a></p></div>
+        <div class="blk" style="margin-top:10px"><h4>Livraison</h4><p>Trajet du livreur ≈ ${String(o.distance_km).replace('.', ',')} km${o.precision_m != null ? ' · position client ± ' + esc(o.precision_m) + ' m' : ''}${o.repere ? '<br>Repère : ' + esc(o.repere) : ''}<br><a href="${map}" target="_blank" rel="noopener">Voir le client sur la carte</a></p></div>
+        <div class="blk" style="margin-top:10px"><h4>Livreur</h4>
+          ${['nouvelle', ...ENCOURS.slice(0, 2)].includes(o.statut) ? `<select class="lsel" data-liv="${o.id}"><option value="">— Choisir un livreur —</option>${livOpts}</select>` : `<p>${lv ? esc(lv.nom) : '—'}</p>`}
+          ${lv ? `<div class="acts" style="margin-top:6px"><a class="btn lk" href="${wa(lv.telephone)}?text=${encodeURIComponent(livMsg)}" target="_blank" rel="noopener">WhatsApp ${esc(lv.nom)}</a></div>` : ''}
+        </div>
       </div>
-      <div class="blk"><h4>Produits commandés</h4><ul class="items">${items}</ul>
-        <div class="sum"><div><span>Sous-total</span><span>${fmt(o.sous_total)}</span></div><div><span>Livraison</span><span>${liv}</span></div><div class="t"><span>Total à encaisser</span><span>${fmt(o.total)}${o.livraison == null ? ' + livraison' : ''}</span></div></div>
+      <div class="blk"><h4>${multi ? 'Produits par vendeur' : 'Produits commandés'}</h4><ul class="parts">${parts}</ul>
+        <div class="sum"><div><span>Sous-total</span><span>${fmt(o.sous_total)}</span></div><div><span>Livraison (pour le livreur)</span><span>${liv}</span></div><div class="t"><span>Total à encaisser</span><span>${fmt(o.total)}${o.livraison == null ? ' + livraison' : ''}</span></div></div>
       </div>
     </div>
     <div class="acts">
-      ${nx ? `<button class="btn" data-set="${o.id}:${nx[0]}">${nx[1]}</button>` : ''}
+      ${o.statut === 'nouvelle' ? `<button class="btn" data-set="${o.id}:confirmee">Confirmer et prévenir les vendeurs</button>` : ''}
+      ${['confirmee', 'prete'].includes(o.statut) ? `<button class="btn lk" data-set="${o.id}:en_livraison">Marquer récupérée</button>` : ''}
+      ${o.statut === 'en_livraison' ? `<button class="btn" data-set="${o.id}:livree">Marquer comme livrée</button>` : ''}
+      <a class="btn lk" href="tel:${tel}">Appeler le client</a>
+      <a class="btn lk" href="${wa(o.telephone)}" target="_blank" rel="noopener">WhatsApp client</a>
       <a class="btn lk" href="${dir}" target="_blank" rel="noopener">Itinéraire</a>
-      <a class="btn lk" href="${map}" target="_blank" rel="noopener">Voir sur la carte</a>
-      <a class="btn lk" href="tel:${tel}">Appeler</a>
-      <a class="btn lk" href="${wa(o.telephone)}" target="_blank" rel="noopener">WhatsApp</a>
-      ${['nouvelle', 'preparation', 'livraison'].includes(o.statut) ? `<button class="btn cancel" data-set="${o.id}:annulee">Annuler</button>` : ''}
+      ${['nouvelle', ...ENCOURS].includes(o.statut) ? `<button class="btn cancel" data-set="${o.id}:annulee">Annuler</button>` : ''}
     </div>
   </article>`;
 }
@@ -214,9 +248,9 @@ function render(flashRef){
   const today = new Date().toDateString(), isToday = o => new Date(o.created_at).toDateString() === today;
   const cnt = s => orders.filter(o => o.statut === s).length;
   const ca = orders.filter(o => isToday(o) && o.statut !== 'annulee').reduce((s, o) => s + o.total, 0);
-  $('#stats').innerHTML = `<div class="stat"><b>${cnt('nouvelle')}</b><span>Nouvelles commandes</span></div><div class="stat"><b>${cnt('preparation') + cnt('livraison')}</b><span>En cours</span></div><div class="stat"><b>${orders.filter(o => isToday(o)).length}</b><span>Commandes aujourd'hui</span></div><div class="stat"><b>${fmt(ca)}</b><span>Montant du jour</span></div>`;
+  $('#stats').innerHTML = `<div class="stat"><b>${cnt('nouvelle')}</b><span>À confirmer</span></div><div class="stat"><b>${ENCOURS.reduce((s, k) => s + cnt(k), 0)}</b><span>En cours</span></div><div class="stat"><b>${orders.filter(o => isToday(o)).length}</b><span>Commandes aujourd'hui</span></div><div class="stat"><b>${fmt(ca)}</b><span>Montant du jour</span></div>`;
   $('#tabs').innerHTML = TABS.map(([k, l]) => `<button class="tab${k === tab ? ' on' : ''}" data-tab="${k}">${l}</button>`).join('');
-  const list = orders.filter(o => tab === 'toutes' || (tab === 'encours' ? ['preparation', 'livraison'].includes(o.statut) : o.statut === tab));
+  const list = orders.filter(o => tab === 'toutes' || (tab === 'encours' ? ENCOURS.includes(o.statut) : o.statut === tab));
   $('#orders').innerHTML = list.map(card).join('') || '<p class="empty">Aucune commande dans cette liste.</p>';
   if (flashRef) { const el = document.querySelector(`[data-ref="${flashRef}"]`); if (el) el.classList.add('flash'); }
 }
@@ -260,14 +294,23 @@ async function load(){
   try {
     const d = await api('/api/admin/commandes' + (since ? '?since=' + encodeURIComponent(since) : ''));
     merge(d.commandes, since !== null);
-    badge(d.abonnes_attente || 0);
+    badge(d.abonnes_attente || 0); badgeV(d.vendeurs_attente || 0);
     since = d.now;
   } catch (e) { if (e.message !== '401') { $('#sync').textContent = 'Connexion perdue, nouvel essai…'; $('#sync').classList.add('off'); } }
   finally { busy = false; }
 }
+async function setPart(id, vid, statut){
+  try { merge([await api(`/api/admin/commandes/${id}/part/${vid}`, {method: 'POST', body: JSON.stringify({statut})})], false); }
+  catch (e) { if (e.message !== '401') alert(e.message); }
+}
+async function setLivreurCmd(id, lid){
+  try { merge([await api(`/api/admin/commandes/${id}/livreur`, {method: 'POST', body: JSON.stringify({livreur_id: lid || null})})], false); }
+  catch (e) { if (e.message !== '401') alert(e.message); }
+}
 async function setStatus(id, statut){
   const o = orders.find(x => x.id === +id);
   if (statut === 'annulee' && !confirm('Annuler la commande ' + (o ? o.ref : '') + ' ?')) return;
+  if (statut === 'confirmee' && o && !o.livreur_id && !confirm('Aucun livreur choisi pour le moment. Confirmer quand même ? (Vous pourrez le choisir ensuite.)')) return;
   try { merge([await api(`/api/admin/commandes/${id}/statut`, {method: 'POST', body: JSON.stringify({statut})})], false); }
   catch (e) { if (e.message !== '401') alert("Le statut n'a pas pu être modifié : " + e.message); }
 }
@@ -277,7 +320,7 @@ function start(email){
   $('#who').textContent = email || '';
   refreshNotifBtn();
   orders = []; since = null;
-  load();
+  loadLivreurs(false).then(load);
   stop(); timer = setInterval(load, POLL);
 }
 
@@ -345,10 +388,13 @@ const imgUrl = p => !p.img ? '' : p.img.startsWith('/api/') ? API + p.img : p.im
 function setView(v){
   view = v;
   document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === v));
-  $('#v-commandes').hidden = v !== 'commandes'; $('#v-produits').hidden = v !== 'produits'; $('#v-abonnes').hidden = v !== 'abonnes';
+  ['commandes', 'produits', 'vendeurs', 'livreurs', 'abonnes'].forEach(k => $('#v-' + k).hidden = k !== v);
   closeForm();
   if (v === 'produits') loadProduits();
   if (v === 'abonnes') loadAbonnes();
+  if (v === 'vendeurs') loadVendeurs();
+  if (v === 'livreurs') loadLivreurs();
+  if (v === 'commandes') render();
 }
 function badge(n){
   const b = $('#badge-abo');
@@ -364,12 +410,14 @@ async function loadProduits(){
 }
 function renderProduits(){
   const q = ($('#pq').value || '').toLowerCase();
-  const list = produits.filter(p => !q || (p.nom + ' ' + p.cat).toLowerCase().includes(q));
+  const vs = [...new Map(produits.map(p => [String(p.vendeur_id || 0), p.boutique || 'Bio d’Ivoire (plateforme)'])).entries()];
+  $('#pv').innerHTML = '<option value="">Tous les vendeurs</option>' + vs.map(([k, n]) => `<option value="${k}"${k === pFiltre ? ' selected' : ''}>${esc(n)}</option>`).join('');
+  const list = produits.filter(p => (!q || (p.nom + ' ' + p.cat).toLowerCase().includes(q)) && (!pFiltre || String(p.vendeur_id || 0) === pFiltre));
   const on = produits.filter(p => p.actif).length;
   $('#pcount').textContent = `${on} en vente · ${produits.length - on} retiré(s)`;
   $('#plist').innerHTML = list.map(p => `<div class="pc${p.actif ? '' : ' off'}">
     <img src="${esc(imgUrl(p))}" alt="" loading="lazy">
-    <div class="pi"><b>${esc(p.nom)}</b><span>${fmt(p.prix)} / ${esc(p.unite)}</span><small>${esc(p.cat)}${p.actif ? '' : ' · <em>retiré de la vente</em>'}</small></div>
+    <div class="pi"><b>${esc(p.nom)}</b><span>${fmt(p.prix)} / ${esc(p.unite)}</span><small>${esc(p.cat)} · ${esc(p.boutique || 'Bio d’Ivoire')}${p.actif ? '' : ' · <em>retiré de la vente</em>'}</small></div>
     <div class="pa"><button class="btn lk" data-pedit="${esc(p.id)}">Modifier</button>
     ${p.actif ? `<button class="btn lk" data-ptog="${esc(p.id)}">Retirer</button>` : `<button class="btn" data-ptog="${esc(p.id)}">Remettre en vente</button><button class="btn cancel" data-pdel="${esc(p.id)}">Supprimer</button>`}</div>
   </div>`).join('') || '<p class="empty">Aucun produit.</p>';
@@ -537,10 +585,17 @@ function roundRect(x, l, t, w, h, r){ x.beginPath(); x.moveTo(l + r, t); x.arcTo
 function fitText(x, t, cx, y, max){ let s = String(t); while (x.measureText(s).width > max && s.length > 3) s = s.slice(0, -2) + '…'; x.fillText(s, cx, y); }
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-view],#padd,#aadd,#fclose,[data-pedit],[data-ptog],[data-pdel],[data-aedit],[data-astat],[data-anew],[data-adel],[data-qr],#agps,#qrclose,#qrprint,#qrcopy');
+  const t = e.target.closest('[data-part],[data-vstat],[data-vprod],[data-lstat],[data-lien],#ladd,#liencopy,[data-view],#padd,#aadd,#fclose,[data-pedit],[data-ptog],[data-pdel],[data-aedit],[data-astat],[data-anew],[data-adel],[data-qr],#agps,#qrclose,#qrprint,#qrcopy');
   if (!t) return;
   const d = t.dataset;
-  if (d.view) setView(d.view);
+  if (d.part) { const [id, vid, st] = d.part.split(':'); setPart(id, vid, st); }
+  else if (d.vstat) { const [id, st] = d.vstat.split(':'); setVendeur(id, st); }
+  else if (d.vprod) { pFiltre = d.vprod; setView('produits'); }
+  else if (d.lstat) { const [id, st] = d.lstat.split(':'); setLivreur(id, st); }
+  else if (d.lien) { const [r, id] = d.lien.split(':'); lien(r, id); }
+  else if (t.id === 'ladd') livreurForm();
+  else if (t.id === 'liencopy') { $('#lienurl').select(); (navigator.clipboard ? navigator.clipboard.writeText($('#lienurl').value) : Promise.resolve(document.execCommand('copy'))).then(() => t.textContent = 'Lien copié ✓'); }
+  else if (d.view) setView(d.view);
   else if (t.id === 'padd') { photoData = null; produitForm(); }
   else if (t.id === 'aadd') abonneForm();
   else if (t.id === 'fclose') closeForm();
@@ -560,9 +615,93 @@ document.addEventListener('click', e => {
 document.addEventListener('submit', e => {
   if (e.target.id === 'f-prod') { e.preventDefault(); saveProduit(); }
   else if (e.target.id === 'f-abo') { e.preventDefault(); saveAbonne(); }
+  else if (e.target.id === 'f-liv') { e.preventDefault(); saveLivreur(); }
 });
 document.addEventListener('change', e => { if (e.target.id === 'pfile' && e.target.files[0]) readPhoto(e.target.files[0]); });
+document.addEventListener('change', e => {
+  if (e.target.dataset.liv) setLivreurCmd(e.target.dataset.liv, e.target.value);
+  else if (e.target.id === 'pv') { pFiltre = e.target.value; renderProduits(); }
+});
 document.addEventListener('input', e => { if (e.target.id === 'pq') renderProduits(); else if (e.target.id === 'aq') renderAbonnes(); });
+
+/* ---------- Vendeurs et livreurs ---------- */
+let vendeurs = [], livreurs = [], vAttente = null, pFiltre = '';
+const VSTAT = {attente: 'En attente', actif: 'Actif', suspendu: 'Suspendu'};
+function badgeV(n){
+  const b = $('#badge-vend');
+  if (vAttente !== null && n > vAttente && view !== 'vendeurs' && timer) { beep(); $('#alert-txt').textContent = `Nouvelle boutique à valider — touchez « Vendeurs »`; $('#alert').classList.add('show'); }
+  vAttente = n; b.textContent = n; b.hidden = !n;
+}
+async function loadVendeurs(){
+  try { vendeurs = await api('/api/admin/vendeurs'); renderVendeurs(); badgeV(vendeurs.filter(v => v.statut === 'attente').length); }
+  catch (e) { if (e.message !== '401') $('#vlist').innerHTML = `<p class="empty">${esc(e.message)}</p>`; }
+}
+function renderVendeurs(){
+  $('#vcount').textContent = `${vendeurs.filter(v => v.statut === 'actif').length} actif(s) · ${vendeurs.filter(v => v.statut === 'attente').length} en attente · lien d'inscription : ${SITE}vendeur.html#inscription`;
+  $('#vlist').innerHTML = vendeurs.map(v => `<article class="order ab-${v.statut}">
+    <div class="oh"><h3>${esc(v.boutique)}<small>${esc(v.nom)} · inscrit le ${new Date(v.created_at).toLocaleDateString('fr-FR')} · ${v.nb_produits} produit(s) en vente · ${v.nb_commandes} commande(s)</small></h3><span class="pill">${VSTAT[v.statut]}</span></div>
+    <div class="blk" style="margin-top:8px"><p><a href="tel:${esc(v.telephone.replace(/[^0-9+]/g, ''))}">${esc(v.telephone)}</a> · ${v.email ? esc(v.email) : '<em>pas de compte</em>'}${v.repere ? '<br>Repère : ' + esc(v.repere) : ''}<br><small>Lieu de retrait : <a href="https://www.google.com/maps?q=${v.lat},${v.lng}" target="_blank" rel="noopener">voir sur la carte</a>${v.precision_m != null ? ' (± ' + esc(v.precision_m) + ' m)' : ''}</small></p></div>
+    <div class="acts">
+      ${v.statut !== 'actif' ? `<button class="btn" data-vstat="${v.id}:actif">${v.statut === 'attente' ? 'Valider la boutique' : 'Réactiver'}</button>` : `<button class="btn lk" data-vstat="${v.id}:suspendu">Suspendre</button>`}
+      <a class="btn lk" href="${wa(v.telephone)}" target="_blank" rel="noopener">WhatsApp</a>
+      <button class="btn lk" data-vprod="${v.id}">Voir ses produits</button>
+      <button class="btn lk" data-lien="vendeur:${v.id}">Lien nouveau mot de passe</button>
+    </div></article>`).join('') || `<p class="empty">Aucun vendeur pour le moment. Partagez le lien d'inscription : ${esc(SITE)}vendeur.html#inscription</p>`;
+}
+async function setVendeur(id, statut){
+  const v = vendeurs.find(x => x.id === +id);
+  if (statut === 'suspendu' && !confirm(`Suspendre ${v.boutique} ? Ses produits disparaîtront du site.`)) return;
+  try {
+    await api(`/api/admin/vendeurs/${id}/statut`, {method: 'POST', body: JSON.stringify({statut})}); await loadVendeurs();
+    if (statut === 'actif' && v.statut === 'attente' && confirm(`Boutique validée. Prévenir ${v.nom} par WhatsApp ?`)) {
+      open(wa(v.telephone) + '?text=' + encodeURIComponent(`Bonjour ${v.nom}, votre boutique « ${v.boutique} » est validée sur Bio d’Ivoire ! Connectez-vous pour ajouter vos produits : ${SITE}vendeur.html`), '_blank');
+    }
+  } catch (e) { if (e.message !== '401') alert(e.message); }
+}
+async function loadLivreurs(render = true){
+  try { livreurs = await api('/api/admin/livreurs'); if (render) renderLivreurs(); }
+  catch (e) { if (e.message !== '401' && render) $('#llist').innerHTML = `<p class="empty">${esc(e.message)}</p>`; }
+}
+function renderLivreurs(){
+  $('#lcount').textContent = `${livreurs.filter(l => l.statut === 'actif').length} livreur(s) actif(s)`;
+  $('#llist').innerHTML = livreurs.map(l => `<article class="order ab-${l.statut}">
+    <div class="oh"><h3>${esc(l.nom)}<small>${l.nb_en_cours} course(s) en cours · ${l.nb_livrees} livrée(s)</small></h3><span class="pill">${l.statut === 'actif' ? 'Actif' : 'Suspendu'}</span></div>
+    <div class="blk" style="margin-top:8px"><p><a href="tel:${esc(l.telephone.replace(/[^0-9+]/g, ''))}">${esc(l.telephone)}</a> · ${l.email ? esc(l.email) : '<em>compte pas encore créé</em>'}</p></div>
+    <div class="acts">
+      <a class="btn lk" href="${wa(l.telephone)}" target="_blank" rel="noopener">WhatsApp</a>
+      <button class="btn lk" data-lien="livreur:${l.id}">${l.email ? 'Lien nouveau mot de passe' : 'Lien de création du compte'}</button>
+      ${l.statut === 'actif' ? `<button class="btn lk" data-lstat="${l.id}:suspendu">Suspendre</button>` : `<button class="btn" data-lstat="${l.id}:actif">Réactiver</button>`}
+    </div></article>`).join('') || '<p class="empty">Aucun livreur. Touchez « + Ajouter un livreur ».</p>';
+}
+function livreurForm(){
+  openForm('Ajouter un livreur', `<form id="f-liv" class="fm">
+    <label for="ln">Nom</label><input id="ln" required maxlength="80">
+    <label for="lt2">Téléphone</label><input id="lt2" type="tel" required pattern="[0-9+ .\\-]{8,20}" placeholder="07 00 00 00 00">
+    <button class="btn" id="lsave">Ajouter et créer son lien</button><p class="msg" id="lmsg"></p>
+    <p class="note">Le livreur reçoit un lien (valable 7 jours) pour choisir son e-mail et son mot de passe.</p></form>`);
+}
+async function saveLivreur(){
+  const m = $('#lmsg');
+  try { const l = await api('/api/admin/livreurs', {method: 'POST', body: JSON.stringify({nom: $('#ln').value, telephone: $('#lt2').value})}); closeForm(); await loadLivreurs(); showLien('livreur', l, l.code, false); }
+  catch (e) { if (e.message !== '401') { m.textContent = e.message; m.className = 'msg err'; } }
+}
+async function setLivreur(id, statut){
+  try { await api(`/api/admin/livreurs/${id}/statut`, {method: 'POST', body: JSON.stringify({statut})}); loadLivreurs(); } catch (e) { if (e.message !== '401') alert(e.message); }
+}
+async function lien(role, id){
+  const who = (role === 'vendeur' ? vendeurs : livreurs).find(x => x.id === +id);
+  try { const d = await api('/api/admin/lien', {method: 'POST', body: JSON.stringify({role, ref_id: +id})}); showLien(role, who, d.code, !!d.email); }
+  catch (e) { if (e.message !== '401') alert(e.message); }
+}
+function showLien(role, who, code, reset){
+  const url = `${SITE}${role}.html#invitation=${code}${reset ? '&nouveau' : ''}`;
+  const nom = who.nom || who.boutique;
+  const txt = reset ? `Bonjour ${nom}, voici votre lien Bio d’Ivoire pour choisir un nouveau mot de passe (valable 7 jours, une seule fois) : ${url}`
+    : `Bonjour ${nom}, bienvenue chez les livreurs Bio d’Ivoire ! Créez votre compte avec ce lien (valable 7 jours, une seule fois) : ${url}`;
+  openForm(reset ? 'Lien nouveau mot de passe' : 'Lien de création du compte', `<div class="fm"><p>Envoyez ce lien à <b>${esc(nom)}</b>. Il ne sert qu'une fois et expire dans 7 jours.</p>
+    <input id="lienurl" readonly value="${esc(url)}">
+    <div class="acts"><a class="btn" href="${wa(who.telephone)}?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">Envoyer par WhatsApp</a><button class="btn lk" type="button" id="liencopy">Copier le lien</button></div></div>`);
+}
 
 (async function init(){
   const m = /invitation=([A-Za-z0-9]+)/.exec(location.hash);

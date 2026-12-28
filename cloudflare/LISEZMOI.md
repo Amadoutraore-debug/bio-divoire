@@ -1,38 +1,38 @@
 # Bio d’Ivoire sur Cloudflare
 
-Les commandes et les comptes administrateur sont dans **Cloudflare D1** (base `bio-divoire`). L'**API Cloudflare Worker** (`src/index.js`) est en ligne sur https://bio-divoire-api.voiceoftraore.workers.dev. Le site reste sur GitHub Pages.
+Plateforme en ligne de Bouaké : des vendeurs y mettent leurs produits, les clients commandent, Bio d’Ivoire vérifie, les vendeurs préparent, un livreur récupère et livre. Paiement en espèces à la livraison.
 
-- Les **produits** (nom, prix, unité, catégorie, photo, en vente ou retiré) sont dans la base et se gèrent dans l'espace administrateur, onglet « Produits ». Les photos envoyées sont réduites à 800 px et stockées dans D1.
-- L'API recalcule elle-même les prix (base) et les frais de livraison (`../reglages.json`) : un client ne peut pas modifier son total.
-- **Abonnés** : nom, téléphone et position du domicile enregistrés une fois. Chacun a un QR code personnel (lien `…/#abonne=<code>`) : en le scannant, le téléphone est reconnu et la commande part sans formulaire. Demande depuis le site (« Devenir abonné ») à valider dans l'onglet « Abonnés », ou ajout direct par l'administrateur. « Nouveau QR code » désactive l'ancien (carte perdue).
-- Comptes administrateur : mot de passe haché (PBKDF2), sessions de 60 jours.
-- Nouvelles commandes : l'espace administrateur vérifie toutes les 10 secondes (son, bandeau, notification du navigateur). La page doit rester ouverte.
-- Anti-abus : 15 commandes par heure et par adresse IP, 10 essais de connexion par quart d'heure.
+- API : **Cloudflare Worker** `src/index.js`, en ligne sur https://bio-divoire-api.voiceoftraore.workers.dev
+- Base : **Cloudflare D1** `bio-divoire` (commandes, produits et photos, vendeurs, livreurs, abonnés, comptes)
+- Site : GitHub Pages (`index.html` clients, `admin.html` administrateur, `vendeur.html` vendeurs, `livreur.html` livreurs)
 
-## Modifier la position de la boutique ou les tarifs de livraison
-Modifier `../reglages.json`, puis :
-```
-npx wrangler deploy        (dans ce dossier)
-```
-et publier le site (git push). Les deux doivent avoir la même version des réglages.
+## Circuit d'une commande
+1. Le client commande (formulaire avec GPS, ou QR code d'abonné). Statut « À confirmer ».
+2. L'administrateur vérifie, choisit un livreur et touche « Confirmer et prévenir les vendeurs ».
+3. Chaque vendeur concerné voit sa part (sans les coordonnées du client) dans son espace, l'emballe et touche « C'est prêt ». Quand tout est prêt : « Prête à récupérer ».
+4. Le livreur voit l'itinéraire de chaque retrait puis du client, touche « J'ai récupéré tous les colis », puis « Livrée et encaissée ».
+Chaque espace vérifie les nouveautés (administrateur : 10 s, vendeurs et livreurs : 30 s) et sonne. La page doit rester ouverte.
 
-## Créer un compte administrateur ou changer un mot de passe oublié
+## Prix de la livraison (`../reglages.json`)
+500 F jusqu'à 2 km de trajet, puis 100 F par km commencé. Trajet = passage chez chaque vendeur puis chez le client (vol d'oiseau × 1,3 pour les routes). Au-delà de 30 km : à confirmer par téléphone. Le prix est toujours recalculé par l'API.
+Après une modification de `reglages.json` : `npx wrangler deploy` (dans ce dossier) puis publier le site.
+
+## Comptes
+- Vendeurs : inscription sur `vendeur.html#inscription`, validation dans l'onglet « Vendeurs ».
+- Livreurs : « + Ajouter un livreur » dans l'espace admin → lien à usage unique (7 jours) envoyé par WhatsApp.
+- Mot de passe oublié (vendeur ou livreur) : bouton « Lien nouveau mot de passe » dans l'espace admin.
+- Administrateur : `node invitation.mjs` affiche un lien pour créer un compte administrateur ou changer son mot de passe.
+Mots de passe hachés (PBKDF2), sessions de 60 jours.
+
+## Fichiers SQL (à appliquer dans l'ordre sur une base neuve)
+`schema.sql`, `migration-2-produits-abonnes.sql`, `seed-produits.sql`, `migration-3-plateforme.sql`
 ```
-node invitation.mjs
+npx wrangler d1 execute bio-divoire --remote --file=<fichier>
 ```
-Affiche un lien à usage unique (valable 7 jours). La personne l'ouvre et choisit elle-même son e-mail et son mot de passe.
-Avec un e-mail déjà existant, le lien remplace son mot de passe.
 
 ## Tester en local
-```
-npx wrangler d1 execute bio-divoire --local --file=schema.sql
-npx wrangler d1 execute bio-divoire --local --file=migration-2-produits-abonnes.sql
-npx wrangler d1 execute bio-divoire --local --file=seed-produits.sql
-node invitation.mjs --local
-npx wrangler dev --port 8787
-```
-Puis mettre `API_LOCALE: 'http://localhost:8787'` dans `../config.js` (à remettre à `''` avant de publier).
+Appliquer les fichiers SQL avec `--local`, puis `npx wrangler dev --port 8787`, et mettre `API_LOCALE: 'http://localhost:8787'` dans `../config.js` (à remettre à `''` avant de publier).
 
 ## Limites gratuites
-- Workers : 100 000 requêtes par jour. Un espace administrateur ouvert toute la journée en consomme environ 8 600.
+- Workers : 100 000 requêtes par jour. Espace admin ouvert toute la journée ≈ 8 600 ; chaque vendeur ou livreur connecté toute la journée ≈ 2 900. Au-delà d'une trentaine d'espaces ouverts en permanence, passer à l'offre payante Workers (5 $/mois).
 - D1 : 5 millions de lignes lues et 100 000 écrites par jour, 500 Mo.
